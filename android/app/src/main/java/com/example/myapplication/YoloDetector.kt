@@ -1,47 +1,34 @@
 package com.example.myapplication
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Matrix
-import android.graphics.Paint
 import android.graphics.RectF
-import android.os.SystemClock
-import org.tensorflow.lite.Interpreter
-import java.io.FileInputStream
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.nio.channels.FileChannel
+import android.icu.util.MeasureUnit
+import android.util.Log
+import com.google.ai.edge.litert.Accelerator
+import com.google.ai.edge.litert.TensorBuffer
+import com.google.ai.edge.litert.CompiledModel
 import kotlin.math.min
 import kotlin.math.floor
 
-import org.tensorflow.lite.gpu.CompatibilityList
-import org.tensorflow.lite.gpu.GpuDelegate
 
 data class Detection(val box: RectF, val score: Float, val classId: Int)
 
 class YoloDetector(
     context: Context,
-    modelName: String = "yolo26n.tflite",
+    modelName: String = "yolo26m.tflite",
     //private val inputSize: Int = 640, // ----------
     private val inputW: Int = 480,
     private val inputH: Int = 640,
     private val threshold: Float = 0.35f
 ) {
-    private val interpreter: Interpreter
+    private val model: CompiledModel
+    private val inputs: List<TensorBuffer>
+    private val outputs: List<TensorBuffer>
+
     private val n = inputW * inputH
-
-
-    private var gpuDelegate: GpuDelegate? = null
-
-    private val inputBuffer: ByteBuffer =
-        ByteBuffer.allocateDirect(4 * n * 3).order(ByteOrder.nativeOrder())
 
     private val lut = FloatArray(256) { it / 255f }
     private val chw = FloatArray(3 * n)
-
-    private val floatBuf = inputBuffer.asFloatBuffer()
 
     private val srcMap = IntArray(n)
     private var mapW = -1
@@ -55,7 +42,27 @@ class YoloDetector(
     private var padX = 0f
     private var padY = 0f
 
-    private val output = Array(1){Array(300){ FloatArray(6) } }
+    init {
+        var m: CompiledModel
+        var accel: String
+
+        try{
+            m = CompiledModel.create(
+                context.assets, modelName, CompiledModel.Options(Accelerator.GPU)
+            )
+            accel = "GPU"
+        } catch (e: Exception){
+            Log.w("Yolo", "GPU не поднялся, будет CPU", e)
+            m = CompiledModel.create(
+                context.assets, modelName, CompiledModel.Options(Accelerator.CPU)
+            )
+            accel = "CPU"
+        }
+        model = m
+        inputs = model.createInputBuffers()
+        outputs = model.createOutputBuffers()
+        Log.d("Yolo", "Accelerator: $accel")
+    }
 
     private fun rebuildMap(w: Int, h: Int, stride: Int, rotation: Int){
         val swap = rotation % 180 != 0
@@ -93,56 +100,6 @@ class YoloDetector(
         mapRot = rotation
     }
 
-    init {
-        val options = Interpreter.Options()
-        var usingGpu = false
-
-        CompatibilityList().use {compat ->
-            if (compat.isDelegateSupportedOnThisDevice){
-                try {
-                    val gpuOption = compat.bestOptionsForThisDevice.apply {
-                        setPrecisionLossAllowed(true)
-                        setSerializationParams(
-                            context.cacheDir.absolutePath,
-                            "yolo26n_640x480_v1"
-                        )
-                    }
-                    gpuDelegate = GpuDelegate(gpuOption)
-                    options.addDelegate(gpuDelegate)
-                    usingGpu = true
-                } catch (e: Exception){
-                    android.util.Log.e("YOLO", "GPU не запустился", e)
-                    gpuDelegate?.close()
-                    gpuDelegate = null
-                }
-            }
-
-        }
-
-        if (!usingGpu) options.setNumThreads(4)
-        android.util.Log.d("YOLO", "GPU delegate: $usingGpu")
-
-        interpreter = Interpreter(loadModel(context, modelName), options)
-
-        val shape = interpreter.getOutputTensor(0).shape()
-        val inshape = interpreter.getInputTensor(0).shape()
-
-        require(shape.size == 3 && shape[1] == 300 && shape[2] == 6){
-            "Неожиданная форма выхода"
-        }
-        require(inshape.contentEquals(intArrayOf(1, 3, inputH, inputW))){
-            "Неожиданный размер изображения"
-        }
-    }
-    private fun loadModel(context: Context, name: String): ByteBuffer {
-        val fd = context.assets.openFd(name)
-        FileInputStream(fd.fileDescriptor).use {stream ->
-            return stream.channel.map(
-                FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength
-            )
-        }
-    }
-
     fun detect(rgba: ByteArray, w: Int, h: Int, rowStride: Int, rotation: Int): List<Detection>{
         if (w != mapW || h!= mapH || rowStride != mapStride || rotation != mapRot){
             rebuildMap(w, h, rowStride, rotation)
@@ -161,20 +118,18 @@ class YoloDetector(
                 chw[2 * n + i] = lut[rgba[o + 2].toInt() and 0xFF]
             }
         }
-        floatBuf.rewind()
-        floatBuf.put(chw)
-        inputBuffer.rewind()
-
-        interpreter.run(inputBuffer, output)
-
+        inputs[0].writeFloat(chw)
+        model.run(inputs, outputs)
+        val out = outputs[0].readFloat()
         val result = ArrayList<Detection>()
-        for (row in output[0]){
-            if (row[5].toInt() != 0) continue
 
-            val score = row[4]
+        for (i in 0 until 300){
+            val o = i * 6
+            if (out[o + 5].toInt() != 0) continue
+            val score = out[o + 4]
             if (score < threshold) continue
 
-            val x1 = row[0]; val y1 = row[1]; val x2 = row[2]; val y2 = row[3]
+            val x1 = out[o]; val y1 = out[o + 1]; val x2 = out[o + 2]; val y2 = out[o + 3]
 
             val box = RectF(
                 ((x1 - padX) / scale).coerceIn(0f, uw.toFloat()),
@@ -183,14 +138,15 @@ class YoloDetector(
                 ((y2 - padY) / scale).coerceIn(0f, uh.toFloat())
             )
 
-            result.add(Detection(box, score, row[5].toInt()))
+            result.add(Detection(box, score, out[o + 5].toInt()))
         }
 
         return result
     }
     fun close(){
-        interpreter.close()
-        gpuDelegate?.close()
+        inputs.forEach { it.close() }
+        outputs.forEach { it.close() }
+        model.close()
     }
 }
 
