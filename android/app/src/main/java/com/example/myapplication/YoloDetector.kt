@@ -123,7 +123,10 @@ class YoloDetector(
         val out = outputs[0].readFloat()
         val result = ArrayList<Detection>()
 
+        var maxScore = 0f; var maxCls = -1
         for (i in 0 until 300){
+            if (out[i*6+4] > maxScore) { maxScore = out[i*6+4]; maxCls = out[i*6+5].toInt() }
+
             val o = i * 6
             if (out[o + 5].toInt() != 0) continue
             val score = out[o + 4]
@@ -140,6 +143,8 @@ class YoloDetector(
 
             result.add(Detection(box, score, out[o + 5].toInt()))
         }
+        Log.d("Yolo", "out.size=${out.size} maxScore=$maxScore cls=$maxCls first=${out.take(6)} result=${result.size}")
+
 
         return result
     }
