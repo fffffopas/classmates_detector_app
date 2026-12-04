@@ -1,7 +1,9 @@
 package com.example.myapplication
 
-import android.graphics.Bitmap
+import android.os.Process
+import android.os.Build
 import android.os.Bundle
+import android.os.PerformanceHintManager
 import android.os.SystemClock
 import android.util.Size
 import android.widget.Button
@@ -38,6 +40,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var overlay: OverlayView
     private lateinit var previewView: PreviewView
     private var frameBytes = ByteArray(0)
+    private var hintSession: PerformanceHintManager.Session? = null
 
     private var frameCount = 0
     private var lastFpsTime = SystemClock.elapsedRealtime()
@@ -80,6 +83,7 @@ class MainActivity : AppCompatActivity() {
         switchButton.isEnabled = false
         findViewById<Button>(R.id.switchButton).setOnClickListener {
             useFront = !useFront
+            overlay.mirror = !overlay.mirror
             overlay.update(emptyList(), 1, 1)
             startCamera()
         }
@@ -87,6 +91,10 @@ class MainActivity : AppCompatActivity() {
         fpsText.text = "Загрузка модели..."
         processingScope.launch {
             detector = YoloDetector(this@MainActivity)
+            if (Build.VERSION.SDK_INT >= 31){
+                val pm = getSystemService(PerformanceHintManager::class.java)
+                hintSession = pm?.createHintSession(intArrayOf(Process.myTid()), 33_000_000L)
+            }
             withContext(Dispatchers.Main) {
                 permissionLauncher.launch(android.Manifest.permission.CAMERA)
             }
@@ -147,6 +155,10 @@ class MainActivity : AppCompatActivity() {
                         val t0 = SystemClock.elapsedRealtime()
                         val dets = detector.detect(frameBytes, w, h, stride, rotation)
                         allDetectMs = SystemClock.elapsedRealtime() - t0
+                        if (Build.VERSION.SDK_INT >= 31){
+                            hintSession?.reportActualWorkDuration(allDetectMs * 1_000_000L)
+                        }
+
 
                         val swap = rotation % 180 != 0
                         val uw = if (swap) h else w
@@ -182,6 +194,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if(Build.VERSION.SDK_INT >= 31){
+            hintSession?.close()
+        }
         processingScope.cancel()
         analysisExecutor.shutdown()
         inferenceExecutor.execute {
