@@ -9,6 +9,7 @@ import android.util.Size
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.PopupMenu
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -35,7 +36,14 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var detector: YoloDetector
+    private val modelFiles = listOf(
+        "yolo26n.tflite",
+        "yolo26s.tflite",
+        "yolo26m.tflite"
+    )
+    private var modelIndex: Int = 0
+    @Volatile
+    private var detector: YoloDetector? = null
     private lateinit var fpsText: TextView
     private lateinit var overlay: OverlayView
     private lateinit var previewView: PreviewView
@@ -55,6 +63,7 @@ class MainActivity : AppCompatActivity() {
 
     private val busy = AtomicBoolean(false)
     private var useFront = false
+    private val switching = AtomicBoolean(false)
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -62,8 +71,19 @@ class MainActivity : AppCompatActivity() {
                 startCamera()
                 findViewById<Button>(R.id.switchButton).isEnabled = true
             }
-            else Toast.makeText(this, "Нужно разрешение на камеру", Toast.LENGTH_SHORT).show()
+            else Toast.makeText(this, "Need permission on camera", Toast.LENGTH_SHORT).show()
         }
+    private fun switchModel(){
+        switching.set(true)
+        overlay.update(emptyList(), 1, 1)
+        fpsText.text = "Loading model..."
+        processingScope.launch {
+            detector?.close()
+            detector = null
+            detector = YoloDetector(this@MainActivity, modelFiles[modelIndex])
+            switching.set(false)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,18 +99,33 @@ class MainActivity : AppCompatActivity() {
         overlay = findViewById(R.id.overlayView)
         previewView = findViewById(R.id.previewView)
 
+        val settingsText = findViewById<TextView>(R.id.settingsText)
+        settingsText.setOnClickListener {view ->
+            val popup = PopupMenu(this, view)
+            popup.menu.add(0, 0, 0, "Low accuracy")
+            popup.menu.add(0, 1, 1, "Mid accuracy")
+            popup.menu.add(0, 2, 2, "High accuracy")
+
+            popup.setOnMenuItemClickListener { item ->
+                modelIndex = item.itemId
+                switchModel()
+                true
+            }
+            popup.show()
+        }
+
         val switchButton = findViewById<Button>(R.id.switchButton)
         switchButton.isEnabled = false
-        findViewById<Button>(R.id.switchButton).setOnClickListener {
+        switchButton.setOnClickListener {
             useFront = !useFront
             overlay.mirror = !overlay.mirror
             overlay.update(emptyList(), 1, 1)
             startCamera()
         }
 
-        fpsText.text = "Загрузка модели..."
+        fpsText.text = "Loading model..."
         processingScope.launch {
-            detector = YoloDetector(this@MainActivity)
+            detector = YoloDetector(this@MainActivity, modelName = modelFiles[modelIndex])
             if (Build.VERSION.SDK_INT >= 31){
                 val pm = getSystemService(PerformanceHintManager::class.java)
                 hintSession = pm?.createHintSession(intArrayOf(Process.myTid()), 33_000_000L)
@@ -129,7 +164,7 @@ class MainActivity : AppCompatActivity() {
                 .build()
 
             analysis.setAnalyzer(analysisExecutor) { imageProxy ->
-                if (!busy.compareAndSet(false, true)) {
+                if (switching.get() || detector == null || !busy.compareAndSet(false, true)) {
                     imageProxy.close()
                     return@setAnalyzer
                 }
@@ -153,7 +188,9 @@ class MainActivity : AppCompatActivity() {
                 processingScope.launch {
                     try {
                         val t0 = SystemClock.elapsedRealtime()
-                        val dets = detector.detect(frameBytes, w, h, stride, rotation)
+
+                        val det = detector ?: return@launch
+                        val dets = det.detect(frameBytes, w, h, stride, rotation)
                         allDetectMs = SystemClock.elapsedRealtime() - t0
                         if (Build.VERSION.SDK_INT >= 31){
                             hintSession?.reportActualWorkDuration(allDetectMs * 1_000_000L)
@@ -199,9 +236,7 @@ class MainActivity : AppCompatActivity() {
         }
         processingScope.cancel()
         analysisExecutor.shutdown()
-        inferenceExecutor.execute {
-            if (::detector.isInitialized) detector.close()
-        }
+        inferenceExecutor.execute { detector?.close() }
         inferenceExecutor.shutdown()
     }
 }
