@@ -24,3 +24,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "My Application"
 include(":app")
+include(":litert_npu_runtime_libraries:runtime_strings")
+include(":litert_npu_runtime_libraries:qualcomm_runtime_common")
+include(":litert_npu_runtime_libraries:qualcomm_runtime_htp")
+include(":litert_npu_runtime_libraries:qualcomm_runtime_v79")

@@ -1,0 +1,2 @@
+:litert_npu_runtime_libraries:qualcomm_runtime_common::debug;Capability: group='My Application.litert_npu_runtime_libraries', name='qualcomm_runtime_common'
+com.google.ai.edge.litert:litert-npu-runtime-qualcomm;Capability: group='com.google.ai.edge.litert', name='litert-npu-runtime-qualcomm'

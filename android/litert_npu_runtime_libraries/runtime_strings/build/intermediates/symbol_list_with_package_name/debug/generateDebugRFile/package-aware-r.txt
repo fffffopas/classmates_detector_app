@@ -1,0 +1,16 @@
+com.google.ai.edge.litert.runtime_strings
+string title_google_tensor_runtime
+string title_mediatek_runtime_common
+string title_mediatek_runtime_v8
+string title_mediatek_runtime_v9
+string title_qualcomm_runtime_common
+string title_qualcomm_runtime_dsp
+string title_qualcomm_runtime_htp
+string title_qualcomm_runtime_v65
+string title_qualcomm_runtime_v66
+string title_qualcomm_runtime_v68
+string title_qualcomm_runtime_v69
+string title_qualcomm_runtime_v73
+string title_qualcomm_runtime_v75
+string title_qualcomm_runtime_v79
+string title_qualcomm_runtime_v81

@@ -8,6 +8,13 @@ kotlin {
 }
 
 android {
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+    }
+    dynamicFeatures.add(":litert_npu_runtime_libraries:qualcomm_runtime_common")
+    dynamicFeatures.add(":litert_npu_runtime_libraries:qualcomm_runtime_htp")
+    dynamicFeatures.add(":litert_npu_runtime_libraries:qualcomm_runtime_v79")
+
     androidResources{
         noCompress += "tflite"
     }
@@ -17,8 +24,9 @@ android {
     }
 
     defaultConfig {
+        ndk { abiFilters += "arm64-v8a" }
         applicationId = "com.example.myapplication"
-        minSdk = 26
+        minSdk = 31
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
@@ -42,6 +50,7 @@ android {
 
 dependencies {
     val cameraxVersion = "1.3.4"
+    implementation(project(":litert_npu_runtime_libraries:runtime_strings"))
     implementation("androidx.camera:camera-view:${cameraxVersion}")
     implementation("com.google.ai.edge.litert:litert:2.3.0")
     implementation("com.google.ai.edge.litert:litert-gpu:2.3.0")
