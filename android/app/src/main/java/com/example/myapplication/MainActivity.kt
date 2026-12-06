@@ -40,10 +40,11 @@ class MainActivity : AppCompatActivity() {
         "yolo26n.tflite",
         "yolo26s.tflite",
         "yolo26mq.tflite",
-        "yolo26lq.tflite"
+        "yolo26lq.tflite",
+        "yolo26xq.tflite"
     )
     private val quantizeFlag = listOf(
-        false, false, true, true,
+        false, false, true, true, true
     )
     private var modelIndex: Int = 0
     @Volatile
@@ -110,6 +111,7 @@ class MainActivity : AppCompatActivity() {
             popup.menu.add(0, 1, 1, "Mid accuracy")
             popup.menu.add(0, 2, 2, "High accuracy")
             popup.menu.add(0, 3, 3, "Extra accuracy")
+            popup.menu.add(0, 4, 4, "Max accuracy")
 
             popup.setOnMenuItemClickListener { item ->
                 modelIndex = item.itemId
