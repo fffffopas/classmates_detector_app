@@ -10,6 +10,11 @@
           <set>
             <option value="$PROJECT_DIR$" />
             <option value="$PROJECT_DIR$/app" />
+            <option value="$PROJECT_DIR$/litert_npu_runtime_libraries" />
+            <option value="$PROJECT_DIR$/litert_npu_runtime_libraries/qualcomm_runtime_common" />
+            <option value="$PROJECT_DIR$/litert_npu_runtime_libraries/qualcomm_runtime_htp" />
+            <option value="$PROJECT_DIR$/litert_npu_runtime_libraries/qualcomm_runtime_v79" />
+            <option value="$PROJECT_DIR$/litert_npu_runtime_libraries/runtime_strings" />
           </set>
         </option>
       </GradleProjectSettings>

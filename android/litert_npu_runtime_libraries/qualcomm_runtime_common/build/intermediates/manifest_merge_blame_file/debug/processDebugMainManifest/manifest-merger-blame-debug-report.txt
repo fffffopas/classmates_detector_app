@@ -1,0 +1,83 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    xmlns:dist="http://schemas.android.com/apk/distribution"
+4    featureSplit="qualcomm_runtime_common"
+5    package="com.example.myapplication"
+6    android:versionCode="1"
+7    android:versionName="1.0" >
+8
+9    <uses-sdk
+9-->INJECTED
+10        android:minSdkVersion="31"
+10-->INJECTED
+11        android:targetSdkVersion="35" />
+11-->INJECTED
+12
+13    <!--
+14         The device groups below are the union of the groups declared by every
+15         qualcomm_runtime_v* module, so this module is installed whenever one of
+16         them is. Keep it in sync when a new qualcomm_runtime_v* module is added.
+17    -->
+18    <dist:module
+18-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:8:5-28:19
+19        dist:instant="false"
+19-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:9:9-29
+20        dist:title="@string/title_qualcomm_runtime_common" >
+20-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:10:9-59
+21        <dist:delivery>
+21-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:11:9-26:25
+22            <dist:install-time>
+22-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:12:13-25:33
+23                <dist:conditions>
+23-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:13:17-24:35
+24                    <dist:device-groups>
+24-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:14:21-23:42
+25                        <dist:device-group dist:name="Qualcomm_SM7150" />
+25-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:25-73
+25-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:44-71
+26                        <dist:device-group dist:name="Qualcomm_SM8250" />
+26-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:25-73
+26-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:44-71
+27                        <dist:device-group dist:name="Qualcomm_SM8350" />
+27-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:25-73
+27-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:44-71
+28                        <dist:device-group dist:name="Qualcomm_SM8450" />
+28-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:25-73
+28-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:44-71
+29                        <dist:device-group dist:name="Qualcomm_SM8550" />
+29-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:25-73
+29-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:44-71
+30                        <dist:device-group dist:name="Qualcomm_SM8650" />
+30-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:25-73
+30-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:44-71
+31                        <dist:device-group dist:name="Qualcomm_SM8750" />
+31-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:25-73
+31-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:44-71
+32                        <dist:device-group dist:name="Qualcomm_SM8850" />
+32-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:25-73
+32-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:44-71
+33                    </dist:device-groups>
+34                </dist:conditions>
+35            </dist:install-time>
+36        </dist:delivery>
+37
+38        <dist:fusing dist:include="true" />
+38-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:27:9-44
+38-->/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:27:22-41
+39    </dist:module>
+40
+41    <application
+41-->INJECTED
+42        android:debuggable="true"
+43        android:extractNativeLibs="false"
+43-->INJECTED
+44        android:testOnly="true" > <!-- Qualcomm NPU -->
+45        <uses-native-library
+45-->[com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.3.0] /home/danil/.gradle/caches/9.6.0/transforms/b562fbf3b6d1f7d5ecab92d48b9aef1e/transformed/litert-npu-runtime-qualcomm-2.3.0/AndroidManifest.xml:8:9-85
+46            android:name="libcdsprpc.so"
+46-->[com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.3.0] /home/danil/.gradle/caches/9.6.0/transforms/b562fbf3b6d1f7d5ecab92d48b9aef1e/transformed/litert-npu-runtime-qualcomm-2.3.0/AndroidManifest.xml:8:30-58
+47            android:required="false" />
+47-->[com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.3.0] /home/danil/.gradle/caches/9.6.0/transforms/b562fbf3b6d1f7d5ecab92d48b9aef1e/transformed/litert-npu-runtime-qualcomm-2.3.0/AndroidManifest.xml:8:59-83
+48    </application>
+49
+50</manifest>

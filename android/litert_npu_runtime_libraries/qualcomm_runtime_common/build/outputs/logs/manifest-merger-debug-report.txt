@@ -1,0 +1,62 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:2:1-29:12
+INJECTED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:2:1-29:12
+INJECTED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:2:1-29:12
+INJECTED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:2:1-29:12
+MERGED from [com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.3.0] /home/danil/.gradle/caches/9.6.0/transforms/b562fbf3b6d1f7d5ecab92d48b9aef1e/transformed/litert-npu-runtime-qualcomm-2.3.0/AndroidManifest.xml:2:1-11:12
+	package
+		INJECTED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml
+	android:versionName
+		INJECTED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml
+	xmlns:dist
+		ADDED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:3:5-61
+	android:versionCode
+		INJECTED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:2:11-69
+dist:module
+ADDED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:8:5-28:19
+	dist:instant
+		ADDED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:9:9-29
+	dist:title
+		ADDED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:10:9-59
+dist:delivery
+ADDED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:11:9-26:25
+dist:install-time
+ADDED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:12:13-25:33
+dist:conditions
+ADDED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:13:17-24:35
+dist:device-groups
+ADDED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:14:21-23:42
+dist:device-group
+ADDED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:25-73
+	dist:name
+		ADDED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:15:44-71
+dist:fusing
+ADDED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:27:9-44
+	dist:include
+		ADDED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml:27:22-41
+application
+INJECTED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml reason: application injection requested
+INJECTED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml
+MERGED from [com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.3.0] /home/danil/.gradle/caches/9.6.0/transforms/b562fbf3b6d1f7d5ecab92d48b9aef1e/transformed/litert-npu-runtime-qualcomm-2.3.0/AndroidManifest.xml:6:3-9:17
+MERGED from [com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.3.0] /home/danil/.gradle/caches/9.6.0/transforms/b562fbf3b6d1f7d5ecab92d48b9aef1e/transformed/litert-npu-runtime-qualcomm-2.3.0/AndroidManifest.xml:6:3-9:17
+	android:extractNativeLibs
+		INJECTED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml
+uses-sdk
+INJECTED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml
+INJECTED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml
+MERGED from [com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.3.0] /home/danil/.gradle/caches/9.6.0/transforms/b562fbf3b6d1f7d5ecab92d48b9aef1e/transformed/litert-npu-runtime-qualcomm-2.3.0/AndroidManifest.xml:4:3-41
+MERGED from [com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.3.0] /home/danil/.gradle/caches/9.6.0/transforms/b562fbf3b6d1f7d5ecab92d48b9aef1e/transformed/litert-npu-runtime-qualcomm-2.3.0/AndroidManifest.xml:4:3-41
+	android:targetSdkVersion
+		INJECTED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_common/src/main/AndroidManifest.xml
+uses-native-library
+ADDED from [com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.3.0] /home/danil/.gradle/caches/9.6.0/transforms/b562fbf3b6d1f7d5ecab92d48b9aef1e/transformed/litert-npu-runtime-qualcomm-2.3.0/AndroidManifest.xml:8:9-85
+	android:required
+		ADDED from [com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.3.0] /home/danil/.gradle/caches/9.6.0/transforms/b562fbf3b6d1f7d5ecab92d48b9aef1e/transformed/litert-npu-runtime-qualcomm-2.3.0/AndroidManifest.xml:8:59-83
+	android:name
+		ADDED from [com.google.ai.edge.litert:litert-npu-runtime-qualcomm:2.3.0] /home/danil/.gradle/caches/9.6.0/transforms/b562fbf3b6d1f7d5ecab92d48b9aef1e/transformed/litert-npu-runtime-qualcomm-2.3.0/AndroidManifest.xml:8:30-58

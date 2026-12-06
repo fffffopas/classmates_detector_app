@@ -1,0 +1,1 @@
+:litert_npu_runtime_libraries:qualcomm_runtime_htp::debug;Capability: group='My Application.litert_npu_runtime_libraries', name='qualcomm_runtime_htp'

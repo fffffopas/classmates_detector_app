@@ -39,7 +39,12 @@ class MainActivity : AppCompatActivity() {
     private val modelFiles = listOf(
         "yolo26n.tflite",
         "yolo26s.tflite",
-        "yolo26m.tflite"
+        "yolo26mq.tflite",
+        "yolo26lq.tflite",
+        "yolo26xq.tflite"
+    )
+    private val quantizeFlag = listOf(
+        false, false, true, true, true
     )
     private var modelIndex: Int = 0
     @Volatile
@@ -80,7 +85,7 @@ class MainActivity : AppCompatActivity() {
         processingScope.launch {
             detector?.close()
             detector = null
-            detector = YoloDetector(this@MainActivity, modelFiles[modelIndex])
+            detector = YoloDetector(this@MainActivity, modelFiles[modelIndex], quantize = quantizeFlag[modelIndex])
             switching.set(false)
         }
     }
@@ -105,6 +110,8 @@ class MainActivity : AppCompatActivity() {
             popup.menu.add(0, 0, 0, "Low accuracy")
             popup.menu.add(0, 1, 1, "Mid accuracy")
             popup.menu.add(0, 2, 2, "High accuracy")
+            popup.menu.add(0, 3, 3, "Extra accuracy")
+            popup.menu.add(0, 4, 4, "Max accuracy")
 
             popup.setOnMenuItemClickListener { item ->
                 modelIndex = item.itemId
@@ -125,7 +132,7 @@ class MainActivity : AppCompatActivity() {
 
         fpsText.text = "Loading model..."
         processingScope.launch {
-            detector = YoloDetector(this@MainActivity, modelName = modelFiles[modelIndex])
+            detector = YoloDetector(this@MainActivity, modelName = modelFiles[modelIndex], quantize = quantizeFlag[modelIndex])
             if (Build.VERSION.SDK_INT >= 31){
                 val pm = getSystemService(PerformanceHintManager::class.java)
                 hintSession = pm?.createHintSession(intArrayOf(Process.myTid()), 33_000_000L)

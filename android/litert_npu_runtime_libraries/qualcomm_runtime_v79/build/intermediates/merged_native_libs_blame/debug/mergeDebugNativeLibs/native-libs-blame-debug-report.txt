@@ -1,0 +1,2 @@
+lib/arm64-v8a/libQnnHtpV79Skel.so->Project
+lib/arm64-v8a/libQnnHtpV79Stub.so->Project
