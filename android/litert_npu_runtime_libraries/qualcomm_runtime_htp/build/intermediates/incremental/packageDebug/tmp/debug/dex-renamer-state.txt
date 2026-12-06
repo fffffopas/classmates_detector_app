@@ -1,4 +1,4 @@
-#Sat Dec 05 16:27:50 GMT+10:00 2026
+#Sun Dec 06 14:02:43 GMT+10:00 2026
 base.0=/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_htp/build/intermediates/dex/debug/mergeProjectDexDebug/0/classes.dex
 base.1=/home/danil/Projects/CLASSMATES_DETECTOR/classmates_detector_app/android/litert_npu_runtime_libraries/qualcomm_runtime_htp/build/intermediates/global_synthetics_dex/debug/generateDebugGlobalSynthetics/classes.dex
 path.0=0/classes.dex
