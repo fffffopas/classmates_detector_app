@@ -1,5 +1,6 @@
 package com.example.myapplication
 
+import android.content.Intent
 import android.os.Process
 import android.os.Build
 import android.os.Bundle
@@ -41,12 +42,14 @@ class MainActivity : AppCompatActivity() {
         "yolo26s.tflite",
         "yolo26mq.tflite",
         "yolo26lq.tflite",
-        "yolo26xq.tflite"
+        "yolo26xq.tflite",
+
     )
     private val quantizeFlag = listOf(
         false, false, true, true, true
     )
-    private var modelIndex: Int = 0
+    private var currentModel = modelFiles[0]
+    private var currentQuant = quantizeFlag[0]
     @Volatile
     private var detector: YoloDetector? = null
     private lateinit var fpsText: TextView
@@ -70,6 +73,15 @@ class MainActivity : AppCompatActivity() {
     private var useFront = false
     private val switching = AtomicBoolean(false)
 
+    private val settingsLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+            if (res.resultCode == RESULT_OK) {
+                val data = res.data ?: return@registerForActivityResult
+                currentModel = data.getStringExtra(SettingsActivity.EXTRA_MODEL) ?: return@registerForActivityResult
+                currentQuant = data.getBooleanExtra(SettingsActivity.EXTRA_QUANT, false)
+                switchModel()
+            }
+        }
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted){
@@ -85,7 +97,7 @@ class MainActivity : AppCompatActivity() {
         processingScope.launch {
             detector?.close()
             detector = null
-            detector = YoloDetector(this@MainActivity, modelFiles[modelIndex], quantize = quantizeFlag[modelIndex])
+            detector = YoloDetector(this@MainActivity, currentModel, quantize = currentQuant)
             switching.set(false)
         }
     }
@@ -112,10 +124,20 @@ class MainActivity : AppCompatActivity() {
             popup.menu.add(0, 2, 2, "High accuracy")
             popup.menu.add(0, 3, 3, "Extra accuracy")
             popup.menu.add(0, 4, 4, "Max accuracy")
+            popup.menu.add(0, 5, 5, "Advanced...")
 
             popup.setOnMenuItemClickListener { item ->
-                modelIndex = item.itemId
-                switchModel()
+                if (item.itemId == 5){
+                    settingsLauncher.launch(
+                        Intent(this, SettingsActivity::class.java)
+                            .putExtra(SettingsActivity.EXTRA_MODEL, currentModel)
+                            .putExtra(SettingsActivity.EXTRA_QUANT, currentQuant)
+                    )
+                }else{
+                    currentModel = modelFiles[item.itemId]
+                    currentQuant = quantizeFlag[item.itemId]
+                    switchModel()
+                }
                 true
             }
             popup.show()
@@ -132,7 +154,7 @@ class MainActivity : AppCompatActivity() {
 
         fpsText.text = "Loading model..."
         processingScope.launch {
-            detector = YoloDetector(this@MainActivity, modelName = modelFiles[modelIndex], quantize = quantizeFlag[modelIndex])
+            detector = YoloDetector(this@MainActivity, modelName = currentModel, quantize = currentQuant)
             if (Build.VERSION.SDK_INT >= 31){
                 val pm = getSystemService(PerformanceHintManager::class.java)
                 hintSession = pm?.createHintSession(intArrayOf(Process.myTid()), 33_000_000L)
