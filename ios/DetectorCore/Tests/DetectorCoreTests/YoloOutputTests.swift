@@ -69,7 +69,7 @@ final class YoloOutputTests: XCTestCase {
         XCTAssertEqual(ModelSpec(fileName: "yolo26mq.tflite"), ModelSpec(size: .m, quantized: true))
         XCTAssertEqual(ModelSpec(fileName: "yolo26s"), ModelSpec(size: .s, quantized: false))
         XCTAssertNil(ModelSpec(fileName: "yolo11n.tflite"))
-        XCTAssertEqual(AccuracyPreset.allCases.map(\.model.fileStem), ["yolo26n", "yolo26s", "yolo26mq", "yolo26lq", "yolo26xq"])
+        XCTAssertEqual(AccuracyPreset.allCases.map(\.model.fileStem), ["yolo26n", "yolo26s", "yolo26m"])
     }
 
     func testFallbackChains() {

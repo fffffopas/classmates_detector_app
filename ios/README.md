@@ -12,16 +12,27 @@
 ## Запуск
 
 ```bash
-pip install ultralytics scikit-learn
-python download_yolo.py base --platform ios     # из корня репозитория
+pip install ultralytics opencv-python scikit-learn
+python main.py full --platform ios     # из корня репозитория: калибровка + экспорт
 open ios/ClassmatesDetector.xcodeproj
 ```
+
+`main.py` готовит калибровочный набор (`data/calib`) и вызывает `download_yolo.py`; подробнее —
+в корневом [README](../README.md#exporting-the-models). Только экспорт, без калибровки:
+`python download_yolo.py full --platform ios` (квантованные `.tflite` тогда калибруются на `coco8.yaml`).
 
 В Xcode: таргет **ClassmatesDetector** → *Signing & Capabilities* → выбрать свою команду →
 запуск на iPhone. Пакеты (LiteRT-Swift, локальный `DetectorCore`) Xcode подтянет сам.
 
 > FPS меряйте в Release (*Product → Scheme → Edit Scheme → Run → Build Configuration*).
 > В Debug Swift-код препроцессинга собирается с `-Onone` и в разы медленнее.
+
+## Пресеты
+
+Меню **Parameters** совпадает с Android v1.1: *Low* — `yolo26n`, *Mid* — `yolo26s`,
+*High* — `yolo26m` (все обычные, не квантованные). Остальные модели и квантование выбираются в
+*Advanced...*. Пресет *High* требует `yolo26m.tflite`, который режим `base` не экспортирует
+(там `m` только квантованная) — используйте `full`.
 
 ## Ускорители
 
@@ -54,7 +65,7 @@ open ios/ClassmatesDetector.xcodeproj
 | Файл | Экспорт | Вход | Выход |
 |---|---|---|---|
 | `yolo26X.tflite` | LiteRT FP32, end2end | `[1, 3, 640, 480]` float32 (NCHW) | `[1, 1000, 6]` — `x1, y1, x2, y2, score, class` в пикселях |
-| `yolo26Xq.tflite` | LiteRT static INT8 | `[1, 3, 640, 480]` float32 | `[1, 84, 6300]` — сырой выход, координаты нормализованы к [0, 1] |
+| `yolo26Xq.tflite` | LiteRT static INT8, калибровка на `data/calib` | `[1, 3, 640, 480]` float32 | `[1, 84, 6300]` — сырой выход, координаты нормализованы к [0, 1] |
 | `yolo26X.mlpackage` | Core ML FP16, end2end | RGB-картинка 480×640 | `[1, 1000, 6]` |
 | `yolo26Xq.mlpackage` | Core ML, INT8-веса | RGB-картинка 480×640 | `[1, 1000, 6]` |
 

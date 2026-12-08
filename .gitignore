@@ -1,12 +1,14 @@
 *.tflite
 *.pt
 /dataset/
+/data
 /faces/
 .venv/
 __pycache__/
 /testing_language
 .vscode/
 *.jpg
+
 # iOS
 *.mlpackage
 *.mlmodelc

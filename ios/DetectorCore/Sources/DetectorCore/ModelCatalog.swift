@@ -31,17 +31,15 @@ public struct ModelSpec: Equatable, Hashable, Codable, Sendable {
     }
 }
 
-/// Пресеты меню "Parameters" (как в Android `MainActivity.modelFiles` / `quantizeFlag`).
+/// Пресеты меню "Parameters" (как в Android `MainActivity.modelFiles` / `quantizeFlag`, v1.1).
 public enum AccuracyPreset: Int, CaseIterable, Sendable {
-    case low, mid, high, extra, max
+    case low, mid, high
 
     public var title: String {
         switch self {
         case .low: return "Low accuracy"
         case .mid: return "Mid accuracy"
         case .high: return "High accuracy"
-        case .extra: return "Extra accuracy"
-        case .max: return "Max accuracy"
         }
     }
 
@@ -49,9 +47,7 @@ public enum AccuracyPreset: Int, CaseIterable, Sendable {
         switch self {
         case .low: return ModelSpec(size: .n, quantized: false)
         case .mid: return ModelSpec(size: .s, quantized: false)
-        case .high: return ModelSpec(size: .m, quantized: true)
-        case .extra: return ModelSpec(size: .l, quantized: true)
-        case .max: return ModelSpec(size: .x, quantized: true)
+        case .high: return ModelSpec(size: .m, quantized: false)
         }
     }
 }
