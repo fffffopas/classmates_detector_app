@@ -1,6 +1,7 @@
 *.tflite
 *.pt
 /dataset/
+/data
 /faces/
 .venv/
 __pycache__/
