@@ -7,7 +7,9 @@
 <a name="english"></a>
 ## 🇬🇧 English
 
-Android app for real-time object detection on the device camera, powered by **YOLO26** and **TensorFlow Lite**. Everything runs on-device: no server and no internet connection required.
+Android and iOS app for real-time object detection on the device camera, powered by **YOLO26** and **LiteRT (TensorFlow Lite)**. Everything runs on-device: no server and no internet connection required.
+
+The iOS version lives in [`ios/`](ios/README.md): Swift, LiteRT on CPU/GPU (Metal) with the same `.tflite` files, and Core ML for the Neural Engine (NPU).
 
 ### Features
 
@@ -58,20 +60,22 @@ Naming rule: `yolo26<size>.tflite` for the regular model and `yolo26<size>q.tfli
 
 ### Downloading the models
 
-Model weights are **not stored in the repository** (they are too large). Use the script to download the official YOLO26 weights and export them to TFLite. The exported files are placed in `android/app/src/main/assets/` automatically.
+Model weights are **not stored in the repository** (they are too large). Use the script to download the official YOLO26 weights and export them. The exported files are placed automatically in `android/app/src/main/assets/` (`.tflite`) and `ios/ClassmatesDetector/Models/` (`.tflite` + Core ML `.mlpackage` for the iOS NPU).
 
 **Install dependencies**
 
 ```bash
-pip install ultralytics
+pip install ultralytics scikit-learn   # scikit-learn: Core ML INT8 models for iOS
 ```
 
 **Run the script**
 
 ```bash
-python download_models.py base      # recommended set
-python download_models.py full      # every model, regular + quantized
-python download_models.py base -v   # with verbose output
+python download_yolo.py base                     # recommended set, Android + iOS
+python download_yolo.py full                     # every model, regular + quantized
+python download_yolo.py base --platform android  # only Android (android | ios | all)
+python download_yolo.py base --platform ios --no-coreml   # iOS without the NPU models
+python download_yolo.py base -v                  # with verbose output
 ```
 
 | Mode   | What gets exported |
@@ -100,7 +104,9 @@ Notes:
 classmates_detector_app/
 ├── android/                    # Android Studio project
 │   └── app/src/main/assets/    # exported .tflite models go here
-├── download_models.py          # downloads YOLO26 weights and exports to TFLite
+├── ios/                        # Xcode project (see ios/README.md)
+│   └── ClassmatesDetector/Models/  # exported .tflite + .mlpackage models go here
+├── download_yolo.py            # downloads YOLO26 weights and exports them for both platforms
 └── README.md
 ```
 
@@ -126,7 +132,9 @@ Pull requests and issues are welcome.
 <a name="русский"></a>
 ## 🇷🇺 Русский
 
-Android-приложение для детекции объектов в реальном времени через камеру устройства на основе **YOLO26** и **TensorFlow Lite**. Всё работает на устройстве: сервер и интернет не нужны.
+Android- и iOS-приложение для детекции объектов в реальном времени через камеру устройства на основе **YOLO26** и **LiteRT (TensorFlow Lite)**. Всё работает на устройстве: сервер и интернет не нужны.
+
+iOS-версия лежит в [`ios/`](ios/README.md): Swift, LiteRT на CPU/GPU (Metal) с теми же `.tflite`-файлами и Core ML для Neural Engine (NPU).
 
 ### Возможности
 
@@ -177,20 +185,22 @@ Android-приложение для детекции объектов в реа�
 
 ### Загрузка моделей
 
-Веса моделей **не хранятся в репозитории** (они слишком тяжёлые). Используй скрипт: он скачает официальные веса YOLO26 и экспортирует их в TFLite. Готовые файлы автоматически попадают в `android/app/src/main/assets/`.
+Веса моделей **не хранятся в репозитории** (они слишком тяжёлые). Используй скрипт: он скачает официальные веса YOLO26 и экспортирует их. Готовые файлы автоматически попадают в `android/app/src/main/assets/` (`.tflite`) и `ios/ClassmatesDetector/Models/` (`.tflite` + Core ML `.mlpackage` для NPU на iOS).
 
 **Установи зависимости**
 
 ```bash
-pip install ultralytics
+pip install ultralytics scikit-learn   # scikit-learn: INT8-модели Core ML для iOS
 ```
 
 **Запусти скрипт**
 
 ```bash
-python download_models.py base      # рекомендуемый набор
-python download_models.py full      # все модели, обычные + квантизованные
-python download_models.py base -v   # с подробным выводом
+python download_yolo.py base                     # рекомендуемый набор, Android + iOS
+python download_yolo.py full                     # все модели, обычные + квантизованные
+python download_yolo.py base --platform android  # только Android (android | ios | all)
+python download_yolo.py base --platform ios --no-coreml   # iOS без NPU-моделей
+python download_yolo.py base -v                  # с подробным выводом
 ```
 
 | Режим  | Что экспортируется |
@@ -219,7 +229,9 @@ python download_models.py base -v   # с подробным выводом
 classmates_detector_app/
 ├── android/                    # проект Android Studio
 │   └── app/src/main/assets/    # сюда попадают экспортированные .tflite модели
-├── download_models.py          # скачивает веса YOLO26 и экспортирует в TFLite
+├── ios/                        # проект Xcode (см. ios/README.md)
+│   └── ClassmatesDetector/Models/  # сюда попадают .tflite и .mlpackage модели
+├── download_yolo.py            # скачивает веса YOLO26 и экспортирует их для обеих платформ
 └── README.md
 ```
 
