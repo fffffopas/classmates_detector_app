@@ -9,6 +9,14 @@ __pycache__/
 .vscode/
 *.jpg
 
+# Local tool directories
+/.codex/
+/.agents/
+/.aws/
+
+# Data produced by older preparation scripts
+/preparation/data/
+
 # iOS
 *.mlpackage
 *.mlmodelc

@@ -9,14 +9,14 @@ Exports (input 640x480 (H x W), NMS is not baked into the model):
 File names are the same on every platform: ``yolo26<size>.<ext>`` for the regular model and
 ``yolo26<size>q.<ext>`` for the quantized one.
 
-Quantized LiteRT models are calibrated on ``data/calib/calib.yaml`` (built by ``main.py`` /
+Quantized LiteRT models are calibrated on ``data/calib/calib.yaml`` (built by ``preparation/main.py`` /
 ``prepare.py`` + ``resize_images.py``). Without it the script falls back to ``coco8.yaml``.
 
 Usage:
-    python download_yolo.py base                      # both platforms
-    python download_yolo.py full --platform android   # only android/app/src/main/assets
-    python download_yolo.py base --platform ios       # only ios/ClassmatesDetector/Models
-    python download_yolo.py base --platform ios --no-coreml   # iOS without the NPU models
+    python preparation/download_yolo.py base
+    python preparation/download_yolo.py full --platform android
+    python preparation/download_yolo.py base --platform ios
+    python preparation/download_yolo.py base --platform ios --no-coreml
 """
 
 import argparse
@@ -24,10 +24,11 @@ import importlib.util
 import shutil
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from ultralytics import YOLO
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 ANDROID_DIR = ROOT / "android" / "app" / "src" / "main" / "assets"
 IOS_DIR = ROOT / "ios" / "ClassmatesDetector" / "Models"
 CALIB_YAML = ROOT / "data" / "calib" / "calib.yaml"
@@ -69,7 +70,7 @@ def calibration_args():
     if CALIB_YAML.exists():
         return dict(data=str(CALIB_YAML), fraction=0.5)
     print(f"WARNING: {CALIB_YAML.relative_to(ROOT)} not found, calibrating on coco8.yaml. "
-          "Run `python main.py <mode> --skip-export` to prepare the calibration set.")
+          "Run `python preparation/main.py <mode> --skip-export` to prepare the calibration set.")
     return dict(data="coco8.yaml", fraction=1)
 
 
@@ -98,10 +99,6 @@ def main():
     parser.add_argument("-v", "--verbose", action="store_true", help="verbose output")
     args = parser.parse_args()
 
-    def log(*msgs):
-        if args.verbose:
-            print(*msgs)
-
     tflite_dirs = []
     if args.platform in ("android", "all"):
         tflite_dirs.append(ANDROID_DIR)
@@ -117,31 +114,50 @@ def main():
         sys.exit("Core ML INT8 export needs scikit-learn: pip install scikit-learn (or pass --no-coreml)")
     calib = calibration_args() if any_quantized else {}
 
+    ANDROID_DIR.mkdir(parents=True, exist_ok=True)
     for model_name, base_normal, base_quantized in MODELS:
-        log(f"Downloading and preparing {model_name} model...")
-        model = YOLO(model_name + ".pt")
+        if args.verbose:
+            print(f"Preparing {model_name} model...")
+        with TemporaryDirectory(prefix="yolo-export-", dir=ANDROID_DIR.parent) as temp_dir:
+            root_weights = ROOT / f"{model_name}.pt"
+            asset_weights = ANDROID_DIR / root_weights.name
+            staged_weights = Path(temp_dir) / root_weights.name
+            if root_weights.is_file():
+                shutil.copyfile(root_weights, staged_weights)
+            elif asset_weights.is_file():
+                shutil.copyfile(asset_weights, staged_weights)
 
-        for quantized, wanted in ((False, base_normal or full), (True, base_quantized or full)):
-            if not wanted:
-                continue
-            suffix = "q" if quantized else ""
+            model = YOLO(str(staged_weights))
+            export_model(model, model_name, full or base_normal, full or base_quantized,
+                         tflite_dirs, export_coreml, calib, args.verbose)
 
-            # LiteRT: static INT8 for "q" (ultralytics then exports the raw head, the apps run NMS themselves).
-            litert_args = dict(quantize=8, **calib) if quantized else {}
-            exported = model.export(format="litert", imgsz=IMGSZ, nms=False, verbose=args.verbose, **litert_args)
-            file_name = f"{model_name}{suffix}.tflite"
-            place(exported, tflite_dirs, file_name)
-            if args.verbose:
-                print(file_name)
-                print_tflite_io(tflite_dirs[0] / file_name)
+            if root_weights.is_file():
+                shutil.move(root_weights, asset_weights)
+            elif not asset_weights.is_file():
+                shutil.move(staged_weights, asset_weights)
 
-            if export_coreml:
-                # Core ML: FP16 for the regular model (the Neural Engine computes in FP16, an FP32
-                # model would stay on CPU/GPU) and INT8 weights + FP16 activations for "q".
-                exported = model.export(
-                    format="coreml", imgsz=IMGSZ, nms=False, quantize=8 if quantized else 16, verbose=args.verbose
-                )
-                place(exported, [IOS_DIR], f"{model_name}{suffix}.mlpackage")
+
+def export_model(model, model_name, regular, quantized, tflite_dirs, export_coreml, calib, verbose):
+    for is_quantized, wanted in ((False, regular), (True, quantized)):
+        if not wanted:
+            continue
+        suffix = "q" if is_quantized else ""
+
+        # LiteRT static INT8 exports the raw head. Both apps run their own NMS.
+        litert_args = dict(quantize=8, **calib) if is_quantized else {}
+        exported = model.export(format="litert", imgsz=IMGSZ, nms=False, verbose=verbose, **litert_args)
+        file_name = f"{model_name}{suffix}.tflite"
+        place(exported, tflite_dirs, file_name)
+        if verbose:
+            print(file_name)
+            print_tflite_io(tflite_dirs[0] / file_name)
+
+        if export_coreml:
+            # Core ML uses FP16 for the Neural Engine, with INT8 weights for "q".
+            exported = model.export(
+                format="coreml", imgsz=IMGSZ, nms=False, quantize=8 if is_quantized else 16, verbose=verbose
+            )
+            place(exported, [IOS_DIR], f"{model_name}{suffix}.mlpackage")
 
 
 if __name__ == "__main__":

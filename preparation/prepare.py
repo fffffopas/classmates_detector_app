@@ -4,6 +4,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 URL = "http://images.cocodataset.org/zips/val2017.zip"  # ~780 МБ, 5000 изображений
 
 
@@ -33,15 +34,16 @@ def coco_names():
 def main():
     parser = argparse.ArgumentParser(description="Calibrate batch of images from COCOval-2017")
     parser.add_argument("-n", "--num", type=int, default=500, help="How many images need to be extracted")
-    parser.add_argument("--out", default="data/calib", help="Folder to save images and calib.yaml")
+    parser.add_argument("--out", type=Path, default=DATA_DIR / "calib",
+                        help="Folder for images and calib.yaml (default: project data/calib)")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
 
-    out = Path(args.out)
+    out = args.out
     img_dir = out / "images"
     img_dir.mkdir(parents=True, exist_ok=True)
 
-    zip_path = Path("data") / "val2017.zip"
+    zip_path = DATA_DIR / "val2017.zip"
     zip_path.parent.mkdir(parents=True, exist_ok=True)
     download(URL, zip_path)
 
