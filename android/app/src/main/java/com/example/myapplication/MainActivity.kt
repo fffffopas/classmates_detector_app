@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PerformanceHintManager
 import android.os.SystemClock
+import android.util.Log
 import android.util.Size
 import android.widget.Button
 import android.widget.TextView
@@ -34,6 +35,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -49,6 +51,7 @@ class MainActivity : AppCompatActivity() {
     private var currentQuant = quantizeFlag[0]
     @Volatile
     private var detector: YoloDetector? = null
+    private var osnet: OsnetEmbedder? = null
     private lateinit var fpsText: TextView
     private lateinit var overlay: OverlayView
     private lateinit var previewView: PreviewView
@@ -57,9 +60,9 @@ class MainActivity : AppCompatActivity() {
 
     private var frameCount = 0
     private var lastFpsTime = SystemClock.elapsedRealtime()
-
-    @Volatile private var toBitmapMs = 0L
-    @Volatile private var allDetectMs = 0L
+    private var yoloNanos = 0L
+    private var osnetNanos = 0L
+    private var cropCount = 0
 
     private val analysisExecutor = Executors.newSingleThreadExecutor()
     private val inferenceExecutor = Executors.newSingleThreadExecutor()
@@ -150,6 +153,11 @@ class MainActivity : AppCompatActivity() {
         fpsText.text = "Loading model..."
         processingScope.launch {
             detector = YoloDetector(this@MainActivity, modelName = currentModel, quantize = currentQuant)
+            try {
+                osnet = OsnetEmbedder.load(assets)
+            } catch (e: Exception) {
+                Log.w("OSNet", "Could not load osnet.tflite", e)
+            }
             if (Build.VERSION.SDK_INT >= 31){
                 val pm = getSystemService(PerformanceHintManager::class.java)
                 hintSession = pm?.createHintSession(intArrayOf(Process.myTid()), 33_000_000L)
@@ -211,15 +219,27 @@ class MainActivity : AppCompatActivity() {
                 }
                 processingScope.launch {
                     try {
-                        val t0 = SystemClock.elapsedRealtime()
-
                         val det = detector ?: return@launch
+                        val t0 = SystemClock.elapsedRealtimeNanos()
                         val dets = det.detect(frameBytes, w, h, stride, rotation)
-                        allDetectMs = SystemClock.elapsedRealtime() - t0
-                        if (Build.VERSION.SDK_INT >= 31){
-                            hintSession?.reportActualWorkDuration(allDetectMs * 1_000_000L)
+                        val afterYolo = SystemClock.elapsedRealtimeNanos()
+                        val embedder = osnet
+                        var crops = 0
+                        if (embedder != null && dets.isNotEmpty()) {
+                            try {
+                                crops = embedder.runPeople(frameBytes, w, h, stride, rotation, dets)
+                            } catch (e: Exception) {
+                                Log.w("OSNet", "Inference failed; disabling embeddings", e)
+                                osnet = null
+                                embedder.close()
+                            }
                         }
-
+                        val end = SystemClock.elapsedRealtimeNanos()
+                        val osnetActive = osnet != null
+                        val osnetAccelerator = osnet?.lastAccelerator?.name
+                        if (Build.VERSION.SDK_INT >= 31){
+                            hintSession?.reportActualWorkDuration(end - t0)
+                        }
 
                         val swap = rotation % 180 != 0
                         val uw = if (swap) h else w
@@ -228,10 +248,26 @@ class MainActivity : AppCompatActivity() {
                         withContext(Dispatchers.Main) {
                             overlay.update(dets, uw, uh)
                             frameCount++
+                            yoloNanos += afterYolo - t0
+                            if (embedder != null) osnetNanos += end - afterYolo
+                            cropCount += crops
                             val now = SystemClock.elapsedRealtime()
-                            if (now - lastFpsTime >= 1000) {
-                                fpsText.text = "FPS: $frameCount | toBitmap: $toBitmapMs | detect: $allDetectMs"
+                            val elapsed = now - lastFpsTime
+                            if (elapsed >= 1000) {
+                                val fps = frameCount * 1000.0 / elapsed
+                                val yoloMs = yoloNanos / (frameCount * 1_000_000.0)
+                                val osnetMs = osnetNanos / (frameCount * 1_000_000.0)
+                                val osnetText = if (osnetActive) {
+                                    val label = osnetAccelerator?.let { "OSNet $it" } ?: "OSNet"
+                                    String.format(Locale.US, "%s: %.1f ms/frame (%d crops)", label, osnetMs, cropCount)
+                                } else {
+                                    "OSNet: off"
+                                }
+                                fpsText.text = String.format(Locale.US, "FPS: %.1f | YOLO: %.1f ms\n%s", fps, yoloMs, osnetText)
                                 frameCount = 0
+                                yoloNanos = 0
+                                osnetNanos = 0
+                                cropCount = 0
                                 lastFpsTime = now
                             }
                         }
@@ -255,12 +291,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if(Build.VERSION.SDK_INT >= 31){
-            hintSession?.close()
-        }
         processingScope.cancel()
         analysisExecutor.shutdown()
-        inferenceExecutor.execute { detector?.close() }
+        inferenceExecutor.execute {
+            osnet?.close()
+            detector?.close()
+            if (Build.VERSION.SDK_INT >= 31) hintSession?.close()
+        }
         inferenceExecutor.shutdown()
     }
 }

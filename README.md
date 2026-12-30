@@ -52,7 +52,7 @@ Model input is **480×640 (width × height, portrait)**, matching the rotated ca
 **Model export**
 
 - Python 3.9+
-- `ultralytics`, `opencv-python`; `scikit-learn` for the iOS Core ML quantized models
+- `ultralytics` and `opencv-python`. This Core ML exporter also requires NumPy 2.3.5 or earlier and `scikit-learn` for quantized models.
 - Internet connection (weights and calibration data are downloaded)
 - About 2 GB of free disk space for Android data and model files in `full` mode. Core ML exports require additional space.
 
@@ -68,7 +68,7 @@ Model input is **480×640 (width × height, portrait)**, matching the rotated ca
 2. **Install dependencies**
 
    ```bash
-   pip install ultralytics opencv-python scikit-learn
+   pip install ultralytics opencv-python scikit-learn "numpy<=2.3.5"
    ```
 
 3. **Prepare the calibration data and export the models** with a single command:
@@ -82,11 +82,12 @@ Model input is **480×640 (width × height, portrait)**, matching the rotated ca
 
 ### Exporting the models
 
-Model weights are **not stored in the repository**. The `preparation/main.py` pipeline runs three steps in order and stops if any of them fails:
+Model weights are **not stored in the repository**. The `preparation/main.py` pipeline runs these steps in order and stops if any of them fails:
 
 1. `preparation/prepare.py` saves the COCO archive as `data/val2017.zip` and extracts a random subset (1000 images by default) into `data/calib/images`, then creates `data/calib/calib.yaml`.
 2. `preparation/resize_images.py` center-crops those images to 480×640, the same portrait shape the app feeds to the model, so calibration sees realistic inputs without padding.
 3. `preparation/download_yolo.py` stores all five YOLO26 `.pt` weights in `android/app/src/main/assets/` and exports the selected formats: `.tflite` into `android/app/src/main/assets/` and `ios/ClassmatesDetector/Models/`, plus Core ML `.mlpackage` (iOS NPU) into `ios/ClassmatesDetector/Models/`.
+4. With `--platform android` or `--platform all`, `preparation/download_osnet.py` creates the missing OSNet assets with random weights for benchmarking. It writes `osnet.tflite` for batch 1 and `osnet_batch_<size>.tflite` for larger batches in `android/app/src/main/assets/`. Android selects the smallest batch that fits the people detected in the frame and tries GPU before CPU. To generate these assets separately, install `litert-torch` and run `python preparation/download_osnet.py`.
 
 **Commands**
 
@@ -213,7 +214,7 @@ iOS-версия лежит в [`ios/`](ios/README.md): Swift, LiteRT на CPU/G
 **Экспорт моделей**
 
 - Python 3.9+
-- `ultralytics`, `opencv-python`; `scikit-learn` для квантованных Core ML-моделей iOS
+- `ultralytics` и `opencv-python`. Для экспорта Core ML также нужен NumPy версии 2.3.5 или ниже, а для квантованных моделей — `scikit-learn`.
 - Интернет (загружаются веса и калибровочные данные)
 - Около 2 ГБ свободного места для данных и моделей Android в режиме `full`. Для экспорта Core ML понадобится дополнительное место.
 
@@ -229,7 +230,7 @@ iOS-версия лежит в [`ios/`](ios/README.md): Swift, LiteRT на CPU/G
 2. **Установи зависимости**
 
    ```bash
-   pip install ultralytics opencv-python scikit-learn
+   pip install ultralytics opencv-python scikit-learn "numpy<=2.3.5"
    ```
 
 3. **Подготовь калибровочные данные и экспортируй модели** одной командой:
@@ -243,11 +244,12 @@ iOS-версия лежит в [`ios/`](ios/README.md): Swift, LiteRT на CPU/G
 
 ### Экспорт моделей
 
-Веса моделей **не хранятся в репозитории**. Пайплайн `preparation/main.py` выполняет три шага по порядку и останавливается, если какой-то из них упал:
+Веса моделей **не хранятся в репозитории**. Пайплайн `preparation/main.py` выполняет эти шаги по порядку и останавливается при ошибке:
 
 1. `preparation/prepare.py` сохраняет архив COCO в `data/val2017.zip`, извлекает случайную выборку (по умолчанию 1000 картинок) в `data/calib/images` и создаёт `data/calib/calib.yaml`.
 2. `preparation/resize_images.py` обрезает эти картинки по центру до 480×640, то есть до той же портретной формы, что приложение подаёт в модель. Так калибровка видит реалистичные данные без серых полей.
 3. `preparation/download_yolo.py` сохраняет все пять файлов весов YOLO26 `.pt` в `android/app/src/main/assets/` и экспортирует выбранные форматы: `.tflite` в `android/app/src/main/assets/` и `ios/ClassmatesDetector/Models/`, а Core ML `.mlpackage` (NPU на iOS) в `ios/ClassmatesDetector/Models/`.
+4. При `--platform android` или `--platform all` скрипт `preparation/download_osnet.py` создаёт недостающие файлы OSNet со случайными весами для замеров. В `android/app/src/main/assets/` записывается `osnet.tflite` для батча из одного кропа и `osnet_batch_<size>.tflite` для больших батчей. Android выбирает минимальный размер, в который помещаются все найденные люди, и сначала пробует GPU, затем CPU. Для отдельной генерации установи `litert-torch` и запусти `python preparation/download_osnet.py`.
 
 **Команды**
 

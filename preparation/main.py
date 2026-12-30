@@ -15,11 +15,11 @@ def run(script, *args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Prepare calibration dataset and export YOLO models for Android and iOS")
+    parser = argparse.ArgumentParser(description="Prepare calibration data and export models for Android and iOS")
     parser.add_argument("mode", choices=["base", "full"], help="Mode of downloading YOLO models")
     parser.add_argument("-n", "--num", type=int, default=1000, help="images for calibration")
     parser.add_argument("--skip-calib", action="store_true", help="don't prepare calibration dataset")
-    parser.add_argument("--skip-export", action="store_true", help="don't export YOLO models")
+    parser.add_argument("--skip-export", action="store_true", help="don't export models")
     parser.add_argument("--platform", choices=["android", "ios", "all"], default="all",
                         help="where to put the models (default: all)")
     parser.add_argument("--no-coreml", action="store_true", help="iOS: skip the Core ML (NPU) models")
@@ -37,6 +37,8 @@ def main():
         export_args += ["--no-coreml"] if args.no_coreml else []
         export_args += ["-v"] if args.verbose else []
         run("download_yolo.py", *export_args)
+        if args.platform in ("android", "all"):
+            run("download_osnet.py")
 
     print("\nГотово.")
 

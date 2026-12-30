@@ -12,7 +12,7 @@
 ## Запуск
 
 ```bash
-pip install ultralytics opencv-python scikit-learn
+pip install ultralytics opencv-python scikit-learn "numpy<=2.3.5"
 python preparation/main.py full --platform ios     # из корня репозитория: калибровка + экспорт
 open ios/ClassmatesDetector.xcodeproj
 ```

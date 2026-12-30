@@ -20,6 +20,7 @@ Usage:
 """
 
 import argparse
+import importlib
 import importlib.util
 import shutil
 import sys
@@ -74,6 +75,27 @@ def calibration_args():
     return dict(data="coco8.yaml", fraction=1)
 
 
+def prepare_coreml_export():
+    from numpy import __version__ as numpy_version
+    from packaging.version import Version
+    from ultralytics.utils.checks import check_requirements
+
+    # Check the version loaded in this process before Ultralytics can change NumPy on disk.
+    if Version(numpy_version) > Version("2.3.5"):
+        sys.exit(f'Core ML export requires NumPy <= 2.3.5 with this exporter (loaded {numpy_version}). '
+                 'Run `python -m pip install "numpy<=2.3.5"` and start the pipeline again, '
+                 'or use --no-coreml to export only LiteRT models.')
+    check_requirements("coremltools>=9.0")
+
+    # Core ML converts PyTorch here. Its optional TensorFlow import can crash in this process.
+    if "tensorflow" not in sys.modules:
+        sys.modules["tensorflow"] = None
+        try:
+            importlib.import_module("coremltools")
+        finally:
+            del sys.modules["tensorflow"]
+
+
 def print_tflite_io(path):
     """Print input/output tensors of an exported .tflite (verbose mode)."""
     try:
@@ -112,6 +134,8 @@ def main():
         # Core ML INT8 ("q") uses k-means weight palettization from coremltools, which needs scikit-learn,
         # and ultralytics does not install it automatically. Fail before spending minutes on other exports.
         sys.exit("Core ML INT8 export needs scikit-learn: pip install scikit-learn (or pass --no-coreml)")
+    if export_coreml:
+        prepare_coreml_export()
     calib = calibration_args() if any_quantized else {}
 
     ANDROID_DIR.mkdir(parents=True, exist_ok=True)
