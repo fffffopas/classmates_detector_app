@@ -40,8 +40,9 @@ Naming rule: `yolo26<size>.tflite` for the regular model and `yolo26<size>q.tfli
 **Model export**
 
 - Python 3.9+
-- `ultralytics` package
-- Internet connection (to download weights and the calibration dataset)
+- `ultralytics`, `opencv-python`
+- Internet connection (weights and calibration data are downloaded)
+- About 2 GB of free disk space for data and model files in `full` mode
 
 ### Getting started
 
@@ -52,26 +53,37 @@ Naming rule: `yolo26<size>.tflite` for the regular model and `yolo26<size>q.tfli
    cd classmates_detector_app
    ```
 
-2. **Download and export the models** (see [Downloading the models](#downloading-the-models)).
+2. **Install dependencies**
 
-3. **Open the `android/` folder in Android Studio**, sync Gradle and run the app on a device.
+   ```bash
+   pip install ultralytics opencv-python
+   ```
 
-### Downloading the models
+3. **Prepare the calibration data and export the models** with a single command:
 
-Model weights are **not stored in the repository** (they are too large). Use the script to download the official YOLO26 weights and export them to TFLite. The exported files are placed in `android/app/src/main/assets/` automatically.
+   ```bash
+   python preparation/main.py full
+   ```
 
-**Install dependencies**
+4. **Open the `android/` folder in Android Studio**, sync Gradle and run the app on a device.
+
+### Exporting the models
+
+Model weights are **not stored in the repository**. The `preparation/main.py` pipeline runs three steps in order and stops if any of them fails:
+
+1. `preparation/prepare.py` saves the COCO archive as `data/val2017.zip`, extracts a random subset (1000 images by default) into `data/calib/images`, and creates `data/calib/calib.yaml`.
+2. `resize_images.py` center-crops those images to 480×640, the same portrait shape the app feeds to the model, so calibration sees realistic inputs without padding.
+3. `download_yolo.py` stores all five YOLO26 `.pt` weights in `android/app/src/main/assets/` in both modes. It reuses weights from the project root or `assets` and downloads missing ones. The Android app loads the `.tflite` models exported to the same folder.
+
+**Commands**
 
 ```bash
-pip install ultralytics
-```
-
-**Run the script**
-
-```bash
-python download_models.py base      # recommended set
-python download_models.py full      # every model, regular + quantized
-python download_models.py base -v   # with verbose output
+python preparation/main.py full                  # recommended: every model, regular + quantized
+python preparation/main.py base                  # smaller set
+python preparation/main.py base -v               # verbose output
+python preparation/main.py full -n 300           # use 300 calibration images instead of 1000
+python preparation/main.py base --skip-calib     # calibration data already prepared, export only
+python preparation/main.py full --skip-export    # only prepare calibration data
 ```
 
 | Mode   | What gets exported |
@@ -79,13 +91,14 @@ python download_models.py base -v   # with verbose output
 | `base` | `yolo26n`, `yolo26s` (regular) and `yolo26m`, `yolo26l`, `yolo26x` (quantized, `q`) |
 | `full` | all five sizes, both regular and quantized (10 files) |
 
-Notes:
+Each script can also be run on its own; see `python <script> --help`.
 
-- The input size is fixed at `640x480`, and NMS is not embedded in the model.
-- Quantized (INT8) export uses the `coco8.yaml` dataset for calibration; Ultralytics downloads it automatically on first run.
-- Weights (`yolo26*.pt`) are downloaded by Ultralytics on first run, so an internet connection is required for this step.
-- If you pick a model in the app settings that was not exported (e.g. `yolo26nq` in `base` mode), it will not be found. Run the script in `full` mode to get everything.
-- The smaller models (`n`, `s`) are exported regular by default and the larger ones (`m`, `l`, `x`) quantized, to keep the app size and speed reasonable.
+**Notes on quantization**
+
+- The export script uses **INT8** quantization (`quantize=8`) for models with the `q` suffix.
+- Calibration is only used for quantized models; regular models don't need it.
+- If you change the number of calibration images (`-n`), delete `data/calib/images` first so old and new images don't mix.
+- The `data/` folder is large and should not be committed; it is listed in `.gitignore`.
 
 ### Usage
 
@@ -94,13 +107,24 @@ Notes:
 3. Pick a model size and toggle **Quantized** if needed.
 4. Tap **Apply** to return to the camera with the selected model.
 
+If you pick a model that was not exported (e.g. `yolo26nq` after `base` mode), it will not be found. Run `python preparation/main.py full --skip-calib` to export everything.
+
 ### Project structure
 
 ```
 classmates_detector_app/
 ├── android/                    # Android Studio project
-│   └── app/src/main/assets/    # exported .tflite models go here
-├── download_models.py          # downloads YOLO26 weights and exports to TFLite
+│   └── app/src/main/assets/    # YOLO26 .pt weights and exported .tflite models
+├── data/                       # calibration data (generated, not committed)
+│   ├── val2017.zip
+│   └── calib/
+│       ├── calib.yaml
+│       └── images/
+├── preparation/
+│   ├── main.py                 # runs the whole pipeline
+│   ├── prepare.py              # downloads COCO val2017, builds calibration set
+│   ├── resize_images.py        # crops/letterboxes images to a fixed size
+│   └── download_yolo.py        # downloads YOLO26 weights and exports to TFLite
 └── README.md
 ```
 
@@ -159,8 +183,9 @@ Android-приложение для детекции объектов в реа�
 **Экспорт моделей**
 
 - Python 3.9+
-- Пакет `ultralytics`
-- Интернет (для загрузки весов и калибровочного датасета)
+- `ultralytics`, `opencv-python`
+- Интернет (загружаются веса и калибровочные данные)
+- Около 2 ГБ свободного места для данных и файлов моделей в режиме `full`
 
 ### Установка и запуск
 
@@ -171,40 +196,52 @@ Android-приложение для детекции объектов в реа�
    cd classmates_detector_app
    ```
 
-2. **Скачай и экспортируй модели** (см. [Загрузка моделей](#загрузка-моделей)).
+2. **Установи зависимости**
 
-3. **Открой папку `android/` в Android Studio**, синхронизируй Gradle и запусти приложение на устройстве.
+   ```bash
+   pip install ultralytics opencv-python
+   ```
 
-### Загрузка моделей
+3. **Подготовь калибровочные данные и экспортируй модели** одной командой:
 
-Веса моделей **не хранятся в репозитории** (они слишком тяжёлые). Используй скрипт: он скачает официальные веса YOLO26 и экспортирует их в TFLite. Готовые файлы автоматически попадают в `android/app/src/main/assets/`.
+   ```bash
+   python preparation/main.py full
+   ```
 
-**Установи зависимости**
+4. **Открой папку `android/` в Android Studio**, синхронизируй Gradle и запусти приложение на устройстве.
+
+### Экспорт моделей
+
+Веса моделей **не хранятся в репозитории**. Пайплайн `preparation/main.py` выполняет три шага по порядку и останавливается, если какой-то из них упал:
+
+1. `preparation/prepare.py` сохраняет архив COCO в `data/val2017.zip`, извлекает случайную выборку (по умолчанию 1000 картинок) в `data/calib/images` и создаёт `data/calib/calib.yaml`.
+2. `resize_images.py` обрезает эти картинки по центру до 480×640, то есть до той же портретной формы, что приложение подаёт в модель. Так калибровка видит реалистичные данные без серых полей.
+3. `download_yolo.py` сохраняет все пять файлов весов YOLO26 `.pt` в `android/app/src/main/assets/` в обоих режимах. Скрипт использует веса из корня проекта или `assets` и скачивает недостающие. Android-приложение загружает модели `.tflite`, экспортированные в ту же папку.
+
+**Команды**
 
 ```bash
-pip install ultralytics
-```
-
-**Запусти скрипт**
-
-```bash
-python download_models.py base      # рекомендуемый набор
-python download_models.py full      # все модели, обычные + квантизованные
-python download_models.py base -v   # с подробным выводом
+python preparation/main.py full                  # рекомендуется: все модели, обычные + квантованные
+python preparation/main.py base                  # уменьшенный набор
+python preparation/main.py base -v               # подробный вывод
+python preparation/main.py full -n 300           # 300 калибровочных картинок вместо 1000
+python preparation/main.py base --skip-calib     # калибровка уже готова, только экспорт
+python preparation/main.py full --skip-export    # только подготовить калибровку
 ```
 
 | Режим  | Что экспортируется |
 |--------|--------------------|
-| `base` | `yolo26n`, `yolo26s` (обычные) и `yolo26m`, `yolo26l`, `yolo26x` (квантизованные, `q`) |
-| `full` | все пять размеров, и обычные, и квантизованные (10 файлов) |
+| `base` | `yolo26n`, `yolo26s` (обычные) и `yolo26m`, `yolo26l`, `yolo26x` (квантованные, `q`) |
+| `full` | все пять размеров, и обычные, и квантованные (10 файлов) |
 
-Примечания:
+Каждый скрипт можно запускать и отдельно, см. `python <скрипт> --help`.
 
-- Размер входа фиксирован: `640x480`, NMS в модель не встраивается.
-- Для квантизации (INT8) используется датасет `coco8.yaml` для калибровки; Ultralytics скачивает его сам при первом запуске.
-- Веса (`yolo26*.pt`) скачиваются Ultralytics при первом запуске, поэтому на этом шаге нужен интернет.
-- Если в настройках приложения выбрать модель, которой нет в assets (например, `yolo26nq` после режима `base`), она не найдётся. Запусти скрипт в режиме `full`, чтобы получить всё.
-- Маленькие модели (`n`, `s`) по умолчанию экспортируются обычными, а большие (`m`, `l`, `x`) квантизованными, чтобы сохранить разумные размер приложения и скорость.
+**О квантовании**
+
+- Скрипт экспортирует модели с суффиксом `q` с квантованием **INT8** (`quantize=8`).
+- Калибровка нужна только квантованным моделям, обычным она не требуется.
+- Если меняешь число калибровочных картинок (`-n`), сначала удали `data/calib/images`, чтобы старые и новые картинки не смешались.
+- Папка `data/` большая и не должна попадать в git, она добавлена в `.gitignore`.
 
 ### Использование
 
@@ -213,13 +250,24 @@ python download_models.py base -v   # с подробным выводом
 3. Выбери размер модели и при необходимости включи **Quantized**.
 4. Нажми **Apply**, чтобы вернуться к камере с выбранной моделью.
 
+Если выбрать модель, которой нет в assets (например, `yolo26nq` после режима `base`), она не найдётся. Запусти `python preparation/main.py full --skip-calib`, чтобы экспортировать всё.
+
 ### Структура проекта
 
 ```
 classmates_detector_app/
 ├── android/                    # проект Android Studio
-│   └── app/src/main/assets/    # сюда попадают экспортированные .tflite модели
-├── download_models.py          # скачивает веса YOLO26 и экспортирует в TFLite
+│   └── app/src/main/assets/    # веса YOLO26 .pt и экспортированные модели .tflite
+├── data/                       # калибровочные данные (генерируются, не коммитятся)
+│   ├── val2017.zip
+│   └── calib/
+│       ├── calib.yaml
+│       └── images/
+├── preparation/
+│   ├── main.py                 # запускает весь пайплайн
+│   ├── prepare.py              # скачивает COCO val2017, собирает калибровочный набор
+│   ├── resize_images.py        # приводит картинки к одному размеру (crop/letterbox)
+│   └── download_yolo.py        # скачивает веса YOLO26 и экспортирует в TFLite
 └── README.md
 ```
 
