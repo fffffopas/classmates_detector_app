@@ -17,6 +17,7 @@ android {
 
     androidResources{
         noCompress += "tflite"
+        ignoreAssetsPatterns += "*.pt"
     }
     namespace = "com.example.myapplication"
     compileSdk {

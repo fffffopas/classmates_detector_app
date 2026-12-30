@@ -24,6 +24,13 @@
         android:layout_marginTop="24dp"
         android:text="Quantized model" />
 
+    <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/everyFrameSwitch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="OSNet on every available frame" />
+
     <Button
         android:id="@+id/applyButton"
         android:layout_width="match_parent"

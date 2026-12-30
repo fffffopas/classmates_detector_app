@@ -21,6 +21,9 @@ class SettingsActivity : AppCompatActivity() {
         val spinner = findViewById<Spinner>(R.id.modelSpinner)
         val quantSwitch = findViewById<SwitchCompat>(R.id.quantSwitch)
 
+        val everyFrame = findViewById<SwitchCompat>(R.id.everyFrameSwitch)
+        everyFrame.isChecked = intent.getBooleanExtra(EXTRA_EVERY_FRAME, false)
+
         spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, models)
 
         // Текущая модель может прийти как "yolo26nq.tflite" или "yolo26n"
@@ -43,12 +46,14 @@ class SettingsActivity : AppCompatActivity() {
                 Intent()
                     .putExtra(EXTRA_MODEL, fileName)
                     .putExtra(EXTRA_QUANT, quant)
+                    .putExtra(EXTRA_EVERY_FRAME, everyFrame.isChecked)
             )
             finish()
         }
     }
 
     companion object {
+        const val EXTRA_EVERY_FRAME = "every_frame"
         const val EXTRA_MODEL = "model"
         const val EXTRA_QUANT = "quant"
     }

@@ -27,6 +27,7 @@ class OverlayView(context: Context, attrs: AttributeSet?) : View(context, attrs)
 
     // вызывать только с главного потока
     fun update(d: List<Detection>, w: Int, h: Int) {
+        if (d.isEmpty() && dets.isEmpty()) return
         dets = d
         frameW = w
         frameH = h

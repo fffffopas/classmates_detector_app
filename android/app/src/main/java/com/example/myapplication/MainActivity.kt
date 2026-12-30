@@ -2,7 +2,8 @@ package com.example.myapplication
 
 import android.content.Intent
 import android.os.Process
-import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Bundle
 import android.os.PerformanceHintManager
 import android.os.SystemClock
@@ -26,6 +27,7 @@ import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.ai.edge.litert.Accelerator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,7 +37,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -55,21 +56,28 @@ class MainActivity : AppCompatActivity() {
     private lateinit var fpsText: TextView
     private lateinit var overlay: OverlayView
     private lateinit var previewView: PreviewView
-    private var frameBytes = ByteArray(0)
+    private val frames = LatestFrames()
+    private val ui = Handler(Looper.getMainLooper())
+    private val overlayToken = Any()
+    @Volatile private var generation = 0
+    @Volatile private var stats = FrameStats()
+    private var trackerGeneration = -1
+    private var tracker = PersonTracker()
+    private val embeddingExecutor = Executors.newSingleThreadExecutor()
+    private val embeddingFrame = CameraFrame()
+    private val embeddingBusy = AtomicBoolean()
+    private var embeddingDevice: Accelerator? = null
+    @Volatile private var embeddingsAvailable = true
+    @Volatile private var destroyed = false
+    @Volatile private var cameraId = 0
     private var hintSession: PerformanceHintManager.Session? = null
-
-    private var frameCount = 0
-    private var lastFpsTime = SystemClock.elapsedRealtime()
-    private var yoloNanos = 0L
-    private var osnetNanos = 0L
-    private var cropCount = 0
 
     private val analysisExecutor = Executors.newSingleThreadExecutor()
     private val inferenceExecutor = Executors.newSingleThreadExecutor()
     private val processingScope =
         CoroutineScope(SupervisorJob() + inferenceExecutor.asCoroutineDispatcher())
 
-    private val busy = AtomicBoolean(false)
+    @Volatile private var everyFrame = false
     private var useFront = false
     private val switching = AtomicBoolean(false)
 
@@ -77,9 +85,9 @@ class MainActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
             if (res.resultCode == RESULT_OK) {
                 val data = res.data ?: return@registerForActivityResult
-                currentModel = data.getStringExtra(SettingsActivity.EXTRA_MODEL) ?: return@registerForActivityResult
-                currentQuant = data.getBooleanExtra(SettingsActivity.EXTRA_QUANT, false)
-                switchModel()
+                val model = data.getStringExtra(SettingsActivity.EXTRA_MODEL) ?: return@registerForActivityResult
+                everyFrame = data.getBooleanExtra(SettingsActivity.EXTRA_EVERY_FRAME, false)
+                switchModel(model, data.getBooleanExtra(SettingsActivity.EXTRA_QUANT, false))
             }
         }
     private val permissionLauncher =
@@ -90,14 +98,24 @@ class MainActivity : AppCompatActivity() {
             }
             else Toast.makeText(this, "Need permission on camera", Toast.LENGTH_SHORT).show()
         }
-    private fun switchModel(){
-        switching.set(true)
+    private fun resetPipeline() {
+        stats = FrameStats()
+        generation++
         overlay.update(emptyList(), 1, 1)
+        fpsText.text = ""
+    }
+
+    private fun switchModel(model: String, quant: Boolean) {
+        if (currentModel == model && currentQuant == quant) return
+        currentModel = model
+        currentQuant = quant
+        switching.set(true)
+        resetPipeline()
         fpsText.text = "Loading model..."
         processingScope.launch {
             detector?.close()
             detector = null
-            detector = YoloDetector(this@MainActivity, currentModel, quantize = currentQuant)
+            detector = YoloDetector(this@MainActivity, model, quantize = quant)
             switching.set(false)
         }
     }
@@ -130,11 +148,10 @@ class MainActivity : AppCompatActivity() {
                         Intent(this, SettingsActivity::class.java)
                             .putExtra(SettingsActivity.EXTRA_MODEL, currentModel)
                             .putExtra(SettingsActivity.EXTRA_QUANT, currentQuant)
+                            .putExtra(SettingsActivity.EXTRA_EVERY_FRAME, everyFrame)
                     )
                 }else{
-                    currentModel = modelFiles[item.itemId]
-                    currentQuant = quantizeFlag[item.itemId]
-                    switchModel()
+                    switchModel(modelFiles[item.itemId], quantizeFlag[item.itemId])
                 }
                 true
             }
@@ -153,15 +170,8 @@ class MainActivity : AppCompatActivity() {
         fpsText.text = "Loading model..."
         processingScope.launch {
             detector = YoloDetector(this@MainActivity, modelName = currentModel, quantize = currentQuant)
-            try {
-                osnet = OsnetEmbedder.load(assets)
-            } catch (e: Exception) {
-                Log.w("OSNet", "Could not load osnet.tflite", e)
-            }
-            if (Build.VERSION.SDK_INT >= 31){
-                val pm = getSystemService(PerformanceHintManager::class.java)
-                hintSession = pm?.createHintSession(intArrayOf(Process.myTid()), 33_000_000L)
-            }
+            val pm = getSystemService(PerformanceHintManager::class.java)
+            hintSession = pm?.createHintSession(intArrayOf(Process.myTid()), 33_000_000L)
             withContext(Dispatchers.Main) {
                 permissionLauncher.launch(android.Manifest.permission.CAMERA)
             }
@@ -169,8 +179,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startCamera() {
+        val id = ++cameraId
+        resetPipeline()
         val providerFuture = ProcessCameraProvider.getInstance(this)
         providerFuture.addListener({
+            if (destroyed || id != cameraId) return@addListener
             val cameraProvider = providerFuture.get()
 
             // один селектор для Preview и Analysis, чтобы совпадали пропорции
@@ -196,84 +209,26 @@ class MainActivity : AppCompatActivity() {
                 .build()
 
             analysis.setAnalyzer(analysisExecutor) { imageProxy ->
-                if (switching.get() || detector == null || !busy.compareAndSet(false, true)) {
-                    imageProxy.close()
-                    return@setAnalyzer
-                }
-                val w: Int; val h: Int; val stride: Int; val rotation: Int;
                 try {
+                    val epoch = generation
+                    if (destroyed || id != cameraId || switching.get() || detector == null) return@setAnalyzer
+                    stats.camera(System.nanoTime())
                     val plane = imageProxy.planes[0]
-                    val buf = plane.buffer
-                    val size = buf.remaining()
-                    if (frameBytes.size != size) frameBytes = ByteArray(size)
-                    buf.get(frameBytes)
-                    w = imageProxy.width
-                    h = imageProxy.height
-                    stride = plane.rowStride
-                    rotation = imageProxy.imageInfo.rotationDegrees
-                }catch (e: Exception){
-                    busy.set(false)
-                    return@setAnalyzer
-                }finally {
-                    imageProxy.close()
-                }
-                processingScope.launch {
-                    try {
-                        val det = detector ?: return@launch
-                        val t0 = SystemClock.elapsedRealtimeNanos()
-                        val dets = det.detect(frameBytes, w, h, stride, rotation)
-                        val afterYolo = SystemClock.elapsedRealtimeNanos()
-                        val embedder = osnet
-                        var crops = 0
-                        if (embedder != null && dets.isNotEmpty()) {
-                            try {
-                                crops = embedder.runPeople(frameBytes, w, h, stride, rotation, dets)
-                            } catch (e: Exception) {
-                                Log.w("OSNet", "Inference failed; disabling embeddings", e)
-                                osnet = null
-                                embedder.close()
-                            }
-                        }
-                        val end = SystemClock.elapsedRealtimeNanos()
-                        val osnetActive = osnet != null
-                        val osnetAccelerator = osnet?.lastAccelerator?.name
-                        if (Build.VERSION.SDK_INT >= 31){
-                            hintSession?.reportActualWorkDuration(end - t0)
-                        }
-
-                        val swap = rotation % 180 != 0
-                        val uw = if (swap) h else w
-                        val uh = if (swap) w else h
-
-                        withContext(Dispatchers.Main) {
-                            overlay.update(dets, uw, uh)
-                            frameCount++
-                            yoloNanos += afterYolo - t0
-                            if (embedder != null) osnetNanos += end - afterYolo
-                            cropCount += crops
-                            val now = SystemClock.elapsedRealtime()
-                            val elapsed = now - lastFpsTime
-                            if (elapsed >= 1000) {
-                                val fps = frameCount * 1000.0 / elapsed
-                                val yoloMs = yoloNanos / (frameCount * 1_000_000.0)
-                                val osnetMs = osnetNanos / (frameCount * 1_000_000.0)
-                                val osnetText = if (osnetActive) {
-                                    val label = osnetAccelerator?.let { "OSNet $it" } ?: "OSNet"
-                                    String.format(Locale.US, "%s: %.1f ms/frame (%d crops)", label, osnetMs, cropCount)
-                                } else {
-                                    "OSNet: off"
-                                }
-                                fpsText.text = String.format(Locale.US, "FPS: %.1f | YOLO: %.1f ms\n%s", fps, yoloMs, osnetText)
-                                frameCount = 0
-                                yoloNanos = 0
-                                osnetNanos = 0
-                                cropCount = 0
-                                lastFpsTime = now
-                            }
-                        }
-                    } finally {
-                        busy.set(false)
+                    val buffer = plane.buffer
+                    val launchWorker = frames.offer { frame ->
+                        frame.resize(buffer.remaining())
+                        buffer.get(frame.bytes)
+                        frame.width = imageProxy.width
+                        frame.height = imageProxy.height
+                        frame.stride = plane.rowStride
+                        frame.rotation = imageProxy.imageInfo.rotationDegrees
+                        frame.generation = epoch
                     }
+                    if (launchWorker) processingScope.launch { drainFrames() }
+                } catch (e: Exception) {
+                    Log.w("Camera", "Frame copy failed", e)
+                } finally {
+                    imageProxy.close()
                 }
             }
             val selector = if (useFront) CameraSelector.DEFAULT_FRONT_CAMERA
@@ -289,14 +244,92 @@ class MainActivity : AppCompatActivity() {
         }, ContextCompat.getMainExecutor(this))
     }
 
+    private fun drainFrames() {
+        while (!destroyed) {
+            val frame = frames.take() ?: break
+            val window = stats
+            if (switching.get() || frame.generation != generation) continue
+            val det = detector ?: continue
+            try {
+                val start = System.nanoTime()
+                val detections = det.detect(frame.bytes, frame.width, frame.height, frame.stride, frame.rotation)
+                val epoch = frame.generation
+                if (epoch != generation || destroyed) continue
+                if (trackerGeneration != epoch) {
+                    tracker = PersonTracker()
+                    trackerGeneration = epoch
+                }
+                submitPeople(frame, tracker.update(detections, everyFrame), det.accelerator, window)
+                val end = System.nanoTime()
+                hintSession?.reportActualWorkDuration(end - start)
+                val label = window.result(end, det.runNs)
+                if (label != null) ui.post {
+                    if (!destroyed && epoch == generation) fpsText.text = label
+                }
+                val swap = frame.rotation % 180 != 0
+                val width = if (swap) frame.height else frame.width
+                val height = if (swap) frame.width else frame.height
+                ui.removeCallbacksAndMessages(overlayToken)
+                ui.postAtTime({
+                    if (!destroyed && epoch == generation) overlay.update(detections, width, height)
+                }, overlayToken, SystemClock.uptimeMillis())
+            } catch (e: Exception) {
+                Log.e("Yolo", "Frame processing failed", e)
+            }
+        }
+    }
+
+    // Only one embedding job may own the snapshot. Busy tracks remain due next frame.
+    private fun submitPeople(frame: CameraFrame, tracks: List<PersonTrack>,
+                             yoloDevice: Accelerator, window: FrameStats) {
+        if (tracks.isEmpty() || !embeddingsAvailable || !embeddingBusy.compareAndSet(false, true)) return
+        tracker.submitted(tracks)
+        val snapshot = embeddingFrame
+        snapshot.resize(frame.bytes.size)
+        frame.bytes.copyInto(snapshot.bytes)
+        snapshot.width = frame.width
+        snapshot.height = frame.height
+        snapshot.stride = frame.stride
+        snapshot.rotation = frame.rotation
+        snapshot.generation = frame.generation
+        val preferred = if (yoloDevice == Accelerator.GPU) Accelerator.CPU else Accelerator.GPU
+        embeddingExecutor.execute {
+            try {
+                if (destroyed || snapshot.generation != generation) return@execute
+                if (embeddingDevice != preferred) {
+                    osnet?.close()
+                    osnet = OsnetEmbedder.load(assets, preferred)
+                    embeddingDevice = preferred
+                    embeddingsAvailable = osnet != null
+                }
+                osnet?.runPeople(snapshot, tracks, window)
+            } catch (e: Exception) {
+                Log.w("OSNet", "Inference failed; disabling embeddings", e)
+                embeddingsAvailable = false
+                osnet?.close()
+                osnet = null
+            } finally {
+                embeddingBusy.set(false)
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (detector != null) resetPipeline()
+    }
+
     override fun onDestroy() {
+        destroyed = true
         super.onDestroy()
+        ui.removeCallbacksAndMessages(null)
         processingScope.cancel()
         analysisExecutor.shutdown()
         inferenceExecutor.execute {
-            osnet?.close()
+            embeddingExecutor.execute { osnet?.close() }
+            embeddingExecutor.shutdown()
             detector?.close()
-            if (Build.VERSION.SDK_INT >= 31) hintSession?.close()
+            hintSession?.close()
         }
         inferenceExecutor.shutdown()
     }

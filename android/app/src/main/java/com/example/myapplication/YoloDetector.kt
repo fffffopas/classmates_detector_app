@@ -122,6 +122,9 @@ class YoloDetector(
     private val targetClass: Int = 0,              // 0 = person, -1 = все классы
     private val channelsFirst: Boolean = true      // [1, 84, N]; если [1, N, 84] -> false
 ) {
+    val accelerator: Accelerator
+    var runNs = 0L
+        private set
     private val model: CompiledModel
     private val inputs: List<TensorBuffer>
     private val outputs: List<TensorBuffer>
@@ -151,7 +154,7 @@ class YoloDetector(
 
     init {
         var m: CompiledModel? = null
-        var accel = ""
+        var accel = Accelerator.CPU
 
         if (quantize) {
             try {
@@ -160,7 +163,7 @@ class YoloDetector(
                     m = CompiledModel.create(
                         context.assets, modelName, CompiledModel.Options(Accelerator.NPU), env
                     )
-                    accel = "NPU"
+                    accel = Accelerator.NPU
                 } else {
                     Log.w("Yolo", "Устройство не поддерживается для Qualcomm NPU")
                 }
@@ -174,7 +177,7 @@ class YoloDetector(
             for ((name, acc) in listOf("GPU" to Accelerator.GPU, "CPU" to Accelerator.CPU)) {
                 try {
                     m = CompiledModel.create(context.assets, modelName, CompiledModel.Options(acc))
-                    accel = name
+                    accel = acc
                     break
                 } catch (e: Exception) {
                     Log.w("Yolo", "$name не поднялся", e)
@@ -183,6 +186,7 @@ class YoloDetector(
         }
 
         model = m ?: error("Не удалось создать модель ни на одном ускорителе")
+        accelerator = accel
         inputs = model.createInputBuffers()
         outputs = model.createOutputBuffers()
         Log.d("Yolo", "Model: $modelName, Accelerator: $accel, quantize=$quantize")
@@ -244,8 +248,10 @@ class YoloDetector(
             }
         }
         inputs[0].writeFloat(chw)
+        val start = System.nanoTime()
         model.run(inputs, outputs)
         val out = outputs[0].readFloat()
+        runNs = System.nanoTime() - start
 
         return if (quantize) postRaw(out) else postEnd2End(out)
     }
@@ -253,10 +259,8 @@ class YoloDetector(
     /** Старый путь: модель уже с NMS, выход [300, 6]. */
     private fun postEnd2End(out: FloatArray): List<Detection> {
         val result = ArrayList<Detection>()
-        var maxScore = 0f; var maxCls = -1
         for (i in 0 until 300) {
             val o = i * 6
-            if (out[o + 4] > maxScore) { maxScore = out[o + 4]; maxCls = out[o + 5].toInt() }
 
             if (out[o + 5].toInt() != 0) continue
             val score = out[o + 4]
@@ -266,7 +270,6 @@ class YoloDetector(
                 Detection(toBox(out[o], out[o + 1], out[o + 2], out[o + 3]), score, out[o + 5].toInt())
             )
         }
-        //Log.d("Yolo", "out.size=${out.size} maxScore=$maxScore cls=$maxCls result=${result.size}")
         return result
     }
 

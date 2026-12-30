@@ -48,7 +48,7 @@
         android:layout_margin="16dp"
         android:background="#99000000"
         android:padding="6dp"
-        android:text="FPS: 0"
+        android:fontFamily="monospace"
         android:textColor="#00FF00"
         android:translationZ="10dp"
         app:layout_constraintBottom_toBottomOf="parent"

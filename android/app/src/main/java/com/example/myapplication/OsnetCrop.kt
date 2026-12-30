@@ -61,18 +61,23 @@ internal class OsnetCrop(private val channelsLast: Boolean) {
                 val c = nextRow + xOffsets[x]
                 val d = nextRow + nextXOffsets[x]
                 val weightX = xWeights[x]
-                for (channel in 0..2) {
-                    val upper = (rgba[a + channel].toInt() and 0xff) * (1f - weightX) +
-                        (rgba[b + channel].toInt() and 0xff) * weightX
-                    val lower = (rgba[c + channel].toInt() and 0xff) * (1f - weightX) +
-                        (rgba[d + channel].toInt() and 0xff) * weightX
-                    val value = (upper + (lower - upper) * weightY) / 255f
-                    pixels[index + channel * channelStride] = (value - MEAN[channel]) / STD[channel]
-                }
+                val invX = 1f - weightX
+                pixels[index] = sample(rgba, a, b, c, d, invX, weightX, weightY) * SCALE[0] + BIAS[0]
+                pixels[index + channelStride] =
+                    sample(rgba, a+1, b+1, c+1, d+1, invX, weightX, weightY) * SCALE[1] + BIAS[1]
+                pixels[index + 2 * channelStride] =
+                    sample(rgba, a+2, b+2, c+2, d+2, invX, weightX, weightY) * SCALE[2] + BIAS[2]
                 index += pixelStride
             }
         }
         return true
+    }
+
+    private fun sample(src: ByteArray, a: Int, b: Int, c: Int, d: Int,
+                       invX: Float, wx: Float, wy: Float): Float {
+        val top = (src[a].toInt() and 255) * invX + (src[b].toInt() and 255) * wx
+        val bottom = (src[c].toInt() and 255) * invX + (src[d].toInt() and 255) * wx
+        return top + (bottom - top) * wy
     }
 
     companion object {
@@ -81,5 +86,7 @@ internal class OsnetCrop(private val channelsLast: Boolean) {
         const val ELEMENTS = WIDTH * HEIGHT * 3
         private val MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
         private val STD = floatArrayOf(0.229f, 0.224f, 0.225f)
+        private val SCALE = FloatArray(3) { 1f / (255f * STD[it]) }
+        private val BIAS = FloatArray(3) { -MEAN[it] / STD[it] }
     }
 }

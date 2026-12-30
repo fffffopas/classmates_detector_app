@@ -8,29 +8,26 @@ import com.google.ai.edge.litert.TensorBuffer
 import com.google.ai.edge.litert.TensorType
 import java.io.FileNotFoundException
 
-internal class OsnetEmbedder private constructor(private val assets: AssetManager) : AutoCloseable {
+internal class OsnetEmbedder private constructor(private val assets: AssetManager, private val preferred: Accelerator) : AutoCloseable {
     private val batches = LinkedHashMap<Int, Batch>(4, 0.75f, true)
-    var lastAccelerator: Accelerator? = null
-        private set
-
-    fun runPeople(rgba: ByteArray, width: Int, height: Int, rowStride: Int, rotation: Int,
-                  detections: List<Detection>): Int {
-        val people = detections.count { it.classId == 0 }
-        if (people == 0) return 0
-        val capacity = BATCH_SIZES.first { it >= people }
+    // YOLO already filters person detections. Preserve slot order for the tracker.
+    fun runPeople(frame: CameraFrame, tracks: List<PersonTrack>, stats: FrameStats) {
+        if (tracks.isEmpty()) return
+        val capacity = BATCH_SIZES.first { it >= tracks.size }
         val batch = batches[capacity] ?: loadBatch(capacity)
-        var count = 0
-        for (detection in detections) {
-            if (detection.classId != 0) continue
-            val box = detection.box
-            if (batch.crop.fill(rgba, width, height, rowStride, rotation, box.left, box.top, box.right, box.bottom,
-                    batch.pixels, count * OsnetCrop.ELEMENTS)) count++
+        val start = System.nanoTime()
+        val accepted = ArrayList<PersonTrack>(tracks.size)
+        for (track in tracks) {
+            val box = track.submittedBox
+            if (batch.crop.fill(frame.bytes, frame.width, frame.height, frame.stride, frame.rotation,
+                    box.left, box.top, box.right, box.bottom, batch.pixels, accepted.size * OsnetCrop.ELEMENTS)) {
+                accepted.add(track)
+            }
         }
-        if (count == 0) return 0
-
-        // Fixed-size GPU graphs are reused as the number of people changes. Pad only the unused slots.
-        batch.pixels.fill(0f, fromIndex = count * OsnetCrop.ELEMENTS)
-        try {
+        if (accepted.isEmpty()) return
+        val cropNs = System.nanoTime() - start
+        batch.pixels.fill(0f, fromIndex = accepted.size * OsnetCrop.ELEMENTS)
+        val result = try {
             batch.network.run(batch.pixels)
         } catch (e: Exception) {
             if (batch.network.accelerator != Accelerator.GPU) throw e
@@ -40,9 +37,14 @@ internal class OsnetEmbedder private constructor(private val assets: AssetManage
             batch.network = cpu
             cpu.run(batch.pixels)
         }
-        lastAccelerator = batch.network.accelerator
-        return count
+        stats.batch(cropNs, result.runNs)
+        accepted.forEachIndexed { index, track ->
+            val startIndex = index * EMBEDDING_SIZE
+            track.embedding = result.vectors.copyOfRange(startIndex, startIndex + EMBEDDING_SIZE)
+        }
     }
+
+    private class Result(val vectors: FloatArray, val runNs: Long)
 
     private fun loadBatch(capacity: Int): Batch {
         // Keep common sizes warm, without retaining multiple large activation buffers.
@@ -54,8 +56,9 @@ internal class OsnetEmbedder private constructor(private val assets: AssetManage
             oldest.remove()
         }
         val network = try {
-            Network.load(assets, capacity, Accelerator.GPU)
+            Network.load(assets, capacity, preferred)
         } catch (e: Exception) {
+            if (preferred != Accelerator.GPU) throw e
             Log.w(TAG, "GPU unavailable for batch $capacity; trying CPU", e)
             Network.load(assets, capacity, Accelerator.CPU)
         }
@@ -79,11 +82,12 @@ internal class OsnetEmbedder private constructor(private val assets: AssetManage
         private val inputs: List<TensorBuffer>,
         private val outputs: List<TensorBuffer>
     ) : AutoCloseable {
-        fun run(pixels: FloatArray) {
+        fun run(pixels: FloatArray): Result {
             inputs.single().writeFloat(pixels)
+            val start = System.nanoTime()
             model.run(inputs, outputs)
-            // Read back once per frame to include GPU completion in the benchmark. Discard the vectors.
-            outputs.single().readFloat()
+            val vectors = outputs.single().readFloat()
+            return Result(vectors, System.nanoTime() - start)
         }
 
         override fun close() {
@@ -131,14 +135,14 @@ internal class OsnetEmbedder private constructor(private val assets: AssetManage
         private const val EMBEDDING_SIZE = 512
         private val BATCH_SIZES = intArrayOf(1, 2, 4, 8, 16, 32, 64, 128, 256, 300)
 
-        fun load(assets: AssetManager): OsnetEmbedder? {
+        fun load(assets: AssetManager, preferred: Accelerator): OsnetEmbedder? {
             try {
                 assets.openFd(ASSET_NAME).close()
             } catch (_: FileNotFoundException) {
                 Log.i(TAG, "$ASSET_NAME unavailable; skipping embeddings")
                 return null
             }
-            return OsnetEmbedder(assets)
+            return OsnetEmbedder(assets, preferred)
         }
     }
 }
