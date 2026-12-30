@@ -1,0 +1,378 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		E095F114D017E40FC3734BE4 /* LiteRT in Frameworks */ = {isa = PBXBuildFile; productRef = FD5171AD7AC704378F7CFED1 /* LiteRT */; };
+		352EC5EFAA60C4D87B9BD0CB /* LiteRtMetalAccelerator in Frameworks */ = {isa = PBXBuildFile; productRef = AF2C3B1B70F94474598C0B5A /* LiteRtMetalAccelerator */; };
+		1648525264178B47A3989D62 /* DetectorCore in Frameworks */ = {isa = PBXBuildFile; productRef = 9A392DD3BFE675DC3B25ACB5 /* DetectorCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		DCFE6798C486461A09D2DCCF /* ClassmatesDetector.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClassmatesDetector.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		4ED63B79B6FD135EFCBFEFE9 /* Exceptions for "ClassmatesDetector" folder in "ClassmatesDetector" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Models/README.md,
+			);
+			target = 441AAFA964166818E4CA2D8B /* ClassmatesDetector */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		CCF685CED02011CB799BD89D /* ClassmatesDetector */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4ED63B79B6FD135EFCBFEFE9 /* Exceptions for "ClassmatesDetector" folder in "ClassmatesDetector" target */,
+			);
+			path = ClassmatesDetector;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		877925C405C908F68106601B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E095F114D017E40FC3734BE4 /* LiteRT in Frameworks */,
+				352EC5EFAA60C4D87B9BD0CB /* LiteRtMetalAccelerator in Frameworks */,
+				1648525264178B47A3989D62 /* DetectorCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		EA7EDCE7D200959345EB783F = {
+			isa = PBXGroup;
+			children = (
+				CCF685CED02011CB799BD89D /* ClassmatesDetector */,
+				F52D948544E21A26954FE0C2 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F52D948544E21A26954FE0C2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				DCFE6798C486461A09D2DCCF /* ClassmatesDetector.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		441AAFA964166818E4CA2D8B /* ClassmatesDetector */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5E66063734F60BFD6C0E50EE /* Build configuration list for PBXNativeTarget "ClassmatesDetector" */;
+			buildPhases = (
+				344D4D88BB6DA70BCCC4B736 /* Sources */,
+				877925C405C908F68106601B /* Frameworks */,
+				6249233D94BF3C3318BBB108 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				CCF685CED02011CB799BD89D /* ClassmatesDetector */,
+			);
+			name = ClassmatesDetector;
+			packageProductDependencies = (
+				FD5171AD7AC704378F7CFED1 /* LiteRT */,
+				AF2C3B1B70F94474598C0B5A /* LiteRtMetalAccelerator */,
+				9A392DD3BFE675DC3B25ACB5 /* DetectorCore */,
+			);
+			productName = ClassmatesDetector;
+			productReference = DCFE6798C486461A09D2DCCF /* ClassmatesDetector.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		3010AEBB1FBA412050C685CE /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					441AAFA964166818E4CA2D8B = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = A8066734601C4B4B4FC6C969 /* Build configuration list for PBXProject "ClassmatesDetector" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = EA7EDCE7D200959345EB783F;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				7354B05005FEB4EF4E0F58C0 /* XCRemoteSwiftPackageReference "LiteRT-Swift" */,
+				016CE35EE2B236308AB9D33A /* XCLocalSwiftPackageReference "DetectorCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = F52D948544E21A26954FE0C2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				441AAFA964166818E4CA2D8B /* ClassmatesDetector */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		6249233D94BF3C3318BBB108 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		344D4D88BB6DA70BCCC4B736 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		7EC1AC1CEF859507AF6FAC8D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		1E5A31F0F9D1741220EEC119 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		33727F1C9CB29CC7B60629FC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				COREML_CODEGEN_LANGUAGE = None;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Classmates Detector";
+				INFOPLIST_KEY_NSCameraUsageDescription = "The camera is used to detect people in real time. Frames are processed on the device and never leave it.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.classmatesdetector;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		CAE52C2DB959E4E95701EC09 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				COREML_CODEGEN_LANGUAGE = None;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Classmates Detector";
+				INFOPLIST_KEY_NSCameraUsageDescription = "The camera is used to detect people in real time. Frames are processed on the device and never leave it.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.classmatesdetector;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A8066734601C4B4B4FC6C969 /* Build configuration list for PBXProject "ClassmatesDetector" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7EC1AC1CEF859507AF6FAC8D /* Debug */,
+				1E5A31F0F9D1741220EEC119 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5E66063734F60BFD6C0E50EE /* Build configuration list for PBXNativeTarget "ClassmatesDetector" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				33727F1C9CB29CC7B60629FC /* Debug */,
+				CAE52C2DB959E4E95701EC09 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		016CE35EE2B236308AB9D33A /* XCLocalSwiftPackageReference "DetectorCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = DetectorCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7354B05005FEB4EF4E0F58C0 /* XCRemoteSwiftPackageReference "LiteRT-Swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google-ai-edge/LiteRT-Swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.4.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		FD5171AD7AC704378F7CFED1 /* LiteRT */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7354B05005FEB4EF4E0F58C0 /* XCRemoteSwiftPackageReference "LiteRT-Swift" */;
+			productName = LiteRT;
+		};
+		AF2C3B1B70F94474598C0B5A /* LiteRtMetalAccelerator */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7354B05005FEB4EF4E0F58C0 /* XCRemoteSwiftPackageReference "LiteRT-Swift" */;
+			productName = LiteRtMetalAccelerator;
+		};
+		9A392DD3BFE675DC3B25ACB5 /* DetectorCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 016CE35EE2B236308AB9D33A /* XCLocalSwiftPackageReference "DetectorCore" */;
+			productName = DetectorCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 3010AEBB1FBA412050C685CE /* Project object */;
+}
