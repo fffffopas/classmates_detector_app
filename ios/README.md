@@ -13,13 +13,13 @@
 
 ```bash
 pip install ultralytics opencv-python scikit-learn
-python main.py full --platform ios     # из корня репозитория: калибровка + экспорт
+python preparation/main.py full --platform ios     # из корня репозитория: калибровка + экспорт
 open ios/ClassmatesDetector.xcodeproj
 ```
 
 `main.py` готовит калибровочный набор (`data/calib`) и вызывает `download_yolo.py`; подробнее —
 в корневом [README](../README.md#exporting-the-models). Только экспорт, без калибровки:
-`python download_yolo.py full --platform ios` (квантованные `.tflite` тогда калибруются на `coco8.yaml`).
+`python preparation/download_yolo.py full --platform ios` (квантованные `.tflite` тогда калибруются на `coco8.yaml`).
 
 В Xcode: таргет **ClassmatesDetector** → *Signing & Capabilities* → выбрать свою команду →
 запуск на iPhone. Пакеты (LiteRT-Swift, локальный `DetectorCore`) Xcode подтянет сам.

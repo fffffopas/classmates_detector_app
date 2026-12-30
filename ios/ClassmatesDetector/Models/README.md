@@ -9,5 +9,5 @@
 в приложение (`.mlpackage` при сборке компилируется в `.mlmodelc`). Этот README исключён из таргета.
 
 ```bash
-python download_yolo.py base --platform ios
+python preparation/download_yolo.py base --platform ios
 ```

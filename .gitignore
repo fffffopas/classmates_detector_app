@@ -16,3 +16,12 @@ __pycache__/
 
 # Data produced by older preparation scripts
 /preparation/data/
+
+# iOS
+*.mlpackage
+*.mlmodelc
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+*.xcuserstate

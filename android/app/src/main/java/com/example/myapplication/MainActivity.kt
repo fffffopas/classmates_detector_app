@@ -40,13 +40,10 @@ class MainActivity : AppCompatActivity() {
     private val modelFiles = listOf(
         "yolo26n.tflite",
         "yolo26s.tflite",
-        "yolo26mq.tflite",
-        "yolo26lq.tflite",
-        "yolo26xq.tflite",
-
+        "yolo26m.tflite",
     )
     private val quantizeFlag = listOf(
-        false, false, true, true, true
+        false, false, false,
     )
     private var currentModel = modelFiles[0]
     private var currentQuant = quantizeFlag[0]
@@ -122,12 +119,10 @@ class MainActivity : AppCompatActivity() {
             popup.menu.add(0, 0, 0, "Low accuracy")
             popup.menu.add(0, 1, 1, "Mid accuracy")
             popup.menu.add(0, 2, 2, "High accuracy")
-            popup.menu.add(0, 3, 3, "Extra accuracy")
-            popup.menu.add(0, 4, 4, "Max accuracy")
-            popup.menu.add(0, 5, 5, "Advanced...")
+            popup.menu.add(0, 3, 3, "Advanced...")
 
             popup.setOnMenuItemClickListener { item ->
-                if (item.itemId == 5){
+                if (item.itemId == 3){
                     settingsLauncher.launch(
                         Intent(this, SettingsActivity::class.java)
                             .putExtra(SettingsActivity.EXTRA_MODEL, currentModel)
