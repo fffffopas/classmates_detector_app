@@ -8,3 +8,12 @@ __pycache__/
 /testing_language
 .vscode/
 *.jpg
+
+# iOS
+*.mlpackage
+*.mlmodelc
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+*.xcuserstate

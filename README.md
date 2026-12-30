@@ -7,7 +7,9 @@
 <a name="english"></a>
 ## 🇬🇧 English
 
-Android app for real-time object detection on the device camera, powered by **YOLO26** and **LiteRT (TensorFlow Lite)**. Everything runs on-device: no server and no internet connection required.
+Android and iOS app for real-time object detection on the device camera, powered by **YOLO26** and **LiteRT (TensorFlow Lite)**. Everything runs on-device: no server and no internet connection required.
+
+The iOS version lives in [`ios/`](ios/README.md): Swift, LiteRT on CPU/GPU (Metal) with the same `.tflite` files, and Core ML for the Neural Engine (NPU).
 
 ### Features
 
@@ -15,6 +17,7 @@ Android app for real-time object detection on the device camera, powered by **YO
 - Choice of model size: `n`, `s`, `m`, `l`, `x` (from fastest to most accurate)
 - Optional **quantized** model (`q`) that runs on the Qualcomm NPU when available
 - Automatic accelerator fallback: NPU → GPU → CPU
+- iOS: CPU / GPU (Metal) via LiteRT, NPU (Apple Neural Engine) via Core ML
 - Settings screen to switch the model and quantization on the fly
 - Fully offline, on-device inference
 
@@ -28,7 +31,7 @@ Android app for real-time object detection on the device camera, powered by **YO
 | yolo26l  | slow      | high      | `yolo26l.tflite` | `yolo26lq.tflite` |
 | yolo26x  | slowest   | highest   | `yolo26x.tflite` | `yolo26xq.tflite` |
 
-Naming rule: `yolo26<size>.tflite` for the regular (FP32) model and `yolo26<size>q.tflite` for the quantized one.
+Naming rule: `yolo26<size>.tflite` for the regular (FP32) model and `yolo26<size>q.tflite` for the quantized one. The iOS NPU uses Core ML models with the same names: `yolo26<size>.mlpackage` / `yolo26<size>q.mlpackage`.
 
 Model input is **480×640 (width × height, portrait)**, matching the rotated camera frame, so no letterbox padding is needed at runtime. NMS is not embedded in the quantized models; the app performs it itself.
 
@@ -41,10 +44,15 @@ Model input is **480×640 (width × height, portrait)**, matching the rotated ca
 - Camera permission
 - For NPU acceleration: a device with a supported Qualcomm Snapdragon chip (tested on Galaxy S25)
 
+**iOS app** (details in [`ios/README.md`](ios/README.md))
+
+- Xcode 16+, iPhone with iOS 16+
+- For NPU acceleration: Apple Neural Engine (A12 or newer)
+
 **Model export**
 
 - Python 3.9+
-- `ultralytics`, `opencv-python`
+- `ultralytics`, `opencv-python`; `scikit-learn` for the iOS Core ML quantized models
 - Internet connection (weights and calibration data are downloaded)
 - About 1 GB of free disk space (the COCO val2017 archive is ~780 MB)
 
@@ -60,7 +68,7 @@ Model input is **480×640 (width × height, portrait)**, matching the rotated ca
 2. **Install dependencies**
 
    ```bash
-   pip install ultralytics opencv-python
+   pip install ultralytics opencv-python scikit-learn
    ```
 
 3. **Prepare the calibration data and export the models** with a single command:
@@ -70,14 +78,15 @@ Model input is **480×640 (width × height, portrait)**, matching the rotated ca
    ```
 
 4. **Open the `android/` folder in Android Studio**, sync Gradle and run the app on a device.
+   For iOS, open `ios/ClassmatesDetector.xcodeproj` in Xcode, pick your signing team and run on an iPhone.
 
 ### Exporting the models
 
 Model weights are **not stored in the repository**. The `main.py` pipeline runs three steps in order and stops if any of them fails:
 
-1. `prepare_calib.py` downloads COCO val2017 and extracts a random subset (500 images by default) into `data/calib/images`, then creates `data/calib/calib.yaml`.
+1. `prepare.py` downloads COCO val2017 and extracts a random subset (500 images by default) into `data/calib/images`, then creates `data/calib/calib.yaml`.
 2. `resize_images.py` center-crops those images to 480×640, the same portrait shape the app feeds to the model, so calibration sees realistic inputs without padding.
-3. `download_yolo.py` downloads the YOLO26 weights and exports them to TFLite into `android/app/src/main/assets/`.
+3. `download_yolo.py` downloads the YOLO26 weights and exports them: `.tflite` into `android/app/src/main/assets/` and `ios/ClassmatesDetector/Models/`, plus Core ML `.mlpackage` (iOS NPU) into `ios/ClassmatesDetector/Models/`.
 
 **Commands**
 
@@ -88,20 +97,23 @@ python main.py base -v               # verbose output
 python main.py full -n 300           # use 300 calibration images instead of 500
 python main.py base --skip-calib     # calibration data already prepared, export only
 python main.py full --skip-export    # only prepare calibration data
+python main.py full --platform android           # only Android (android | ios | all, default all)
+python main.py full --platform ios --no-coreml   # iOS without the Core ML (NPU) models
 ```
 
 | Mode   | What gets exported |
 |--------|--------------------|
 | `base` | `yolo26n`, `yolo26s` (regular) and `yolo26m`, `yolo26l`, `yolo26x` (quantized, `q`) |
-| `full` | all five sizes, both regular and quantized (10 files) |
+| `full` | all five sizes, both regular and quantized (10 files per format) |
 
-Each script can also be run on its own; see `python <script> --help`.
+Each script can also be run on its own; see `python <script> --help`. If `download_yolo.py` is run without the prepared calibration set, it falls back to `coco8.yaml` and prints a warning.
 
 **Notes on quantization**
 
 - Quantized models use **W8A16** (INT8 weights, INT16 activations). Box accuracy is close to FP32, but on some devices part of the graph falls back from the NPU to the CPU.
 - Pure **INT8** (`quantize=8` in `download_yolo.py`) runs entirely on the NPU and is much faster, but boxes are noticeably less precise.
 - Calibration is only used for quantized models; regular models don't need it.
+- Core ML models for iOS don't use calibration: the regular ones are FP16, the quantized ones have INT8 weights.
 - If you change the number of calibration images (`-n`), delete `data/calib/images` first so old and new images don't mix.
 - The `data/` folder is large and should not be committed; it is listed in `.gitignore`.
 
@@ -120,15 +132,18 @@ If you pick a model that was not exported (e.g. `yolo26nq` after `base` mode), i
 classmates_detector_app/
 ├── android/                    # Android Studio project
 │   └── app/src/main/assets/    # exported .tflite models go here
+├── ios/                        # Xcode project (see ios/README.md)
+│   ├── ClassmatesDetector/Models/  # exported .tflite + .mlpackage models go here
+│   └── DetectorCore/           # platform-independent Swift package (pre/post-processing, NMS)
 ├── data/                       # calibration data (generated, not committed)
 │   ├── val2017.zip
 │   └── calib/
 │       ├── calib.yaml
 │       └── images/
 ├── main.py                     # runs the whole pipeline
-├── prepare_calib.py            # downloads COCO val2017, builds calibration set
+├── prepare.py            # downloads COCO val2017, builds calibration set
 ├── resize_images.py            # crops/letterboxes images to a fixed size
-├── download_yolo.py            # downloads YOLO26 weights and exports to TFLite
+├── download_yolo.py            # downloads YOLO26 weights and exports them for both platforms
 └── README.md
 ```
 
@@ -136,9 +151,8 @@ classmates_detector_app/
 
 ### Tech stack
 
-- Kotlin
-- LiteRT (TensorFlow Lite), Qualcomm NPU via LiteRT NPU accelerator
-- CameraX
+- Android: Kotlin, LiteRT (TensorFlow Lite), Qualcomm NPU via LiteRT NPU accelerator, CameraX
+- iOS: Swift, SwiftUI, LiteRT-Swift (CPU / Metal GPU), Core ML (Neural Engine), AVFoundation
 - YOLO26 / Ultralytics
 
 ### Contributing
@@ -154,7 +168,9 @@ Pull requests and issues are welcome.
 <a name="русский"></a>
 ## 🇷🇺 Русский
 
-Android-приложение для детекции объектов в реальном времени через камеру устройства на основе **YOLO26** и **LiteRT (TensorFlow Lite)**. Всё работает на устройстве: сервер и интернет не нужны.
+Android- и iOS-приложение для детекции объектов в реальном времени через камеру устройства на основе **YOLO26** и **LiteRT (TensorFlow Lite)**. Всё работает на устройстве: сервер и интернет не нужны.
+
+iOS-версия лежит в [`ios/`](ios/README.md): Swift, LiteRT на CPU/GPU (Metal) с теми же `.tflite`-файлами и Core ML для Neural Engine (NPU).
 
 ### Возможности
 
@@ -162,6 +178,7 @@ Android-приложение для детекции объектов в реа�
 - Выбор размера модели: `n`, `s`, `m`, `l`, `x` (от самой быстрой до самой точной)
 - Опциональная **квантованная** модель (`q`), которая при наличии работает на NPU Qualcomm
 - Автоматический выбор ускорителя: NPU → GPU → CPU
+- iOS: CPU / GPU (Metal) через LiteRT, NPU (Apple Neural Engine) через Core ML
 - Экран настроек для смены модели и квантования
 - Полностью офлайн
 
@@ -175,7 +192,7 @@ Android-приложение для детекции объектов в реа�
 | yolo26l  | низкая         | высокая        | `yolo26l.tflite` | `yolo26lq.tflite` |
 | yolo26x  | минимальная    | максимальная   | `yolo26x.tflite` | `yolo26xq.tflite` |
 
-Правило имён: `yolo26<размер>.tflite` для обычной (FP32) модели и `yolo26<размер>q.tflite` для квантованной.
+Правило имён: `yolo26<размер>.tflite` для обычной (FP32) модели и `yolo26<размер>q.tflite` для квантованной. Для NPU на iOS используются Core ML-модели с теми же именами: `yolo26<размер>.mlpackage` / `yolo26<размер>q.mlpackage`.
 
 Вход модели **480×640 (ширина × высота, портрет)**: совпадает с повёрнутым кадром камеры, поэтому в приложении не нужны серые поля. В квантованные модели NMS не встроен, приложение делает его само.
 
@@ -188,10 +205,15 @@ Android-приложение для детекции объектов в реа�
 - Разрешение на использование камеры
 - Для работы на NPU: устройство с поддерживаемым Qualcomm Snapdragon (проверено на Galaxy S25)
 
+**iOS-приложение** (подробности в [`ios/README.md`](ios/README.md))
+
+- Xcode 16+, iPhone с iOS 16+
+- Для работы на NPU: Apple Neural Engine (A12 и новее)
+
 **Экспорт моделей**
 
 - Python 3.9+
-- `ultralytics`, `opencv-python`
+- `ultralytics`, `opencv-python`; `scikit-learn` для квантованных Core ML-моделей iOS
 - Интернет (загружаются веса и калибровочные данные)
 - Около 1 ГБ свободного места (архив COCO val2017 весит ~780 МБ)
 
@@ -207,7 +229,7 @@ Android-приложение для детекции объектов в реа�
 2. **Установи зависимости**
 
    ```bash
-   pip install ultralytics opencv-python
+   pip install ultralytics opencv-python scikit-learn
    ```
 
 3. **Подготовь калибровочные данные и экспортируй модели** одной командой:
@@ -217,14 +239,15 @@ Android-приложение для детекции объектов в реа�
    ```
 
 4. **Открой папку `android/` в Android Studio**, синхронизируй Gradle и запусти приложение на устройстве.
+   Для iOS открой `ios/ClassmatesDetector.xcodeproj` в Xcode, выбери команду для подписи и запусти на iPhone.
 
 ### Экспорт моделей
 
 Веса моделей **не хранятся в репозитории**. Пайплайн `main.py` выполняет три шага по порядку и останавливается, если какой-то из них упал:
 
-1. `prepare_calib.py` скачивает COCO val2017, извлекает случайную выборку (по умолчанию 500 картинок) в `data/calib/images` и создаёт `data/calib/calib.yaml`.
+1. `prepare.py` скачивает COCO val2017, извлекает случайную выборку (по умолчанию 500 картинок) в `data/calib/images` и создаёт `data/calib/calib.yaml`.
 2. `resize_images.py` обрезает эти картинки по центру до 480×640, то есть до той же портретной формы, что приложение подаёт в модель. Так калибровка видит реалистичные данные без серых полей.
-3. `download_yolo.py` скачивает веса YOLO26 и экспортирует их в TFLite в `android/app/src/main/assets/`.
+3. `download_yolo.py` скачивает веса YOLO26 и экспортирует их: `.tflite` в `android/app/src/main/assets/` и `ios/ClassmatesDetector/Models/`, а Core ML `.mlpackage` (NPU на iOS) в `ios/ClassmatesDetector/Models/`.
 
 **Команды**
 
@@ -235,20 +258,23 @@ python main.py base -v               # подробный вывод
 python main.py full -n 300           # 300 калибровочных картинок вместо 500
 python main.py base --skip-calib     # калибровка уже готова, только экспорт
 python main.py full --skip-export    # только подготовить калибровку
+python main.py full --platform android           # только Android (android | ios | all, по умолчанию all)
+python main.py full --platform ios --no-coreml   # iOS без Core ML-моделей (NPU)
 ```
 
 | Режим  | Что экспортируется |
 |--------|--------------------|
 | `base` | `yolo26n`, `yolo26s` (обычные) и `yolo26m`, `yolo26l`, `yolo26x` (квантованные, `q`) |
-| `full` | все пять размеров, и обычные, и квантованные (10 файлов) |
+| `full` | все пять размеров, и обычные, и квантованные (10 файлов каждого формата) |
 
-Каждый скрипт можно запускать и отдельно, см. `python <скрипт> --help`.
+Каждый скрипт можно запускать и отдельно, см. `python <скрипт> --help`. Если запустить `download_yolo.py` без подготовленной калибровки, он откатится на `coco8.yaml` и выведет предупреждение.
 
 **О квантовании**
 
 - Квантованные модели используют **W8A16** (веса INT8, активации INT16). Точность рамок близка к FP32, но на некоторых устройствах часть графа уходит с NPU на CPU.
 - Чистый **INT8** (`quantize=8` в `download_yolo.py`) целиком работает на NPU и заметно быстрее, но рамки менее точные.
 - Калибровка нужна только квантованным моделям, обычным она не требуется.
+- Core ML-модели для iOS калибровку не используют: обычные — FP16, квантованные — с INT8-весами.
 - Если меняешь число калибровочных картинок (`-n`), сначала удали `data/calib/images`, чтобы старые и новые картинки не смешались.
 - Папка `data/` большая и не должна попадать в git, она добавлена в `.gitignore`.
 
@@ -267,15 +293,18 @@ python main.py full --skip-export    # только подготовить ка�
 classmates_detector_app/
 ├── android/                    # проект Android Studio
 │   └── app/src/main/assets/    # сюда попадают экспортированные .tflite модели
+├── ios/                        # проект Xcode (см. ios/README.md)
+│   ├── ClassmatesDetector/Models/  # сюда попадают .tflite и .mlpackage модели
+│   └── DetectorCore/           # платформенно-независимый Swift-пакет (пре/постобработка, NMS)
 ├── data/                       # калибровочные данные (генерируются, не коммитятся)
 │   ├── val2017.zip
 │   └── calib/
 │       ├── calib.yaml
 │       └── images/
 ├── main.py                     # запускает весь пайплайн
-├── prepare_calib.py            # скачивает COCO val2017, собирает калибровочный набор
+├── prepare.py            # скачивает COCO val2017, собирает калибровочный набор
 ├── resize_images.py            # приводит картинки к одному размеру (crop/letterbox)
-├── download_yolo.py            # скачивает веса YOLO26 и экспортирует в TFLite
+├── download_yolo.py            # скачивает веса YOLO26 и экспортирует их для обеих платформ
 └── README.md
 ```
 
@@ -283,9 +312,8 @@ classmates_detector_app/
 
 ### Технологии
 
-- Kotlin
-- LiteRT (TensorFlow Lite), NPU Qualcomm через LiteRT NPU accelerator
-- CameraX
+- Android: Kotlin, LiteRT (TensorFlow Lite), NPU Qualcomm через LiteRT NPU accelerator, CameraX
+- iOS: Swift, SwiftUI, LiteRT-Swift (CPU / Metal GPU), Core ML (Neural Engine), AVFoundation
 - YOLO26 / Ultralytics
 
 ### Участие в разработке
