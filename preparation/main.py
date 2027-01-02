@@ -22,6 +22,8 @@ def main():
     parser.add_argument("--skip-export", action="store_true", help="don't export models")
     parser.add_argument("--platform", choices=["android", "ios", "all"], default="all",
                         help="where to put the models (default: all)")
+    parser.add_argument("--osnet", choices=["0.75", "1.0"], default="0.75",
+                        help="Android: pretrained OSNet width (default: 0.75)")
     parser.add_argument("--no-coreml", action="store_true", help="iOS: skip the Core ML (NPU) models")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args()
@@ -38,7 +40,7 @@ def main():
         export_args += ["-v"] if args.verbose else []
         run("download_yolo.py", *export_args)
         if args.platform in ("android", "all"):
-            run("download_osnet.py")
+            run("download_osnet.py", "--osnet", args.osnet)
 
     print("\nГотово.")
 
